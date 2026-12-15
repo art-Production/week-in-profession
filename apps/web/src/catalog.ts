@@ -1,3 +1,4 @@
+import {appStorage} from './storage.ts'
 import {roles} from './content.ts'
 
 export const profiles=[
@@ -23,7 +24,7 @@ export type Attempt={
 }
 export function readAttempts():Attempt[]{
  try{
-  const data=JSON.parse(localStorage.getItem('week.control.v1')||'[]')
+  const data=JSON.parse(appStorage.getItem('week.control.v1')||'[]')
   return Array.isArray(data)?data.filter(t=>t?.version===1&&typeof t.id==='string'&&['pass','scene','case'].includes(t.stage)&&Number.isInteger(t.line)&&t.line>=0&&t.line<3&&Number.isInteger(t.avatar)&&t.avatar>=0&&t.avatar<4):[]
  }catch{return []}
 }

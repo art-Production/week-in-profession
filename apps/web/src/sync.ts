@@ -1,3 +1,4 @@
+import {appStorage,storageKey} from './storage'
 import {apiRoot} from './apiRoot'
 import type {Attempt} from './catalog'
 type Data={survey?:unknown;engineering:Attempt[];courses:ReturnType<typeof import('./CoursePlayer').sessions>;saved:number[]}
@@ -7,12 +8,12 @@ export let account:Account|undefined
 export let status='Загрузка'
 const keys=['week.control.v1','week.courses.v1','week.bookmarks.1']
 function read():Data{
- const [engineering,courses,saved]=keys.map((k,i)=>JSON.parse(localStorage.getItem(k)||(i===1?'{}':'[]')))
- return {engineering,courses,saved,survey:JSON.parse(localStorage.getItem('week.survey.1')||'null')||undefined}
+ const [engineering,courses,saved]=keys.map((k,i)=>JSON.parse(appStorage.getItem(k)||(i===1?'{}':'[]')))
+ return {engineering,courses,saved,survey:JSON.parse(appStorage.getItem('week.survey.1')||'null')||undefined}
 }
 function put(d:Data){
- if(d.survey)localStorage.setItem('week.survey.1',JSON.stringify(d.survey));else localStorage.removeItem('week.survey.1')
- ;[d.engineering,d.courses,d.saved].forEach((v,i)=>localStorage.setItem(keys[i],JSON.stringify(v)))
+ if(d.survey)appStorage.setItem('week.survey.1',JSON.stringify(d.survey));else appStorage.removeItem('week.survey.1')
+ ;[d.engineering,d.courses,d.saved].forEach((v,i)=>appStorage.setItem(keys[i],JSON.stringify(v)))
 }
 function notify(text:string){status=text;window.dispatchEvent(new Event('week-sync'))}
 export async function call<T=Account>(op:string,body:object={}){
@@ -23,42 +24,42 @@ export async function call<T=Account>(op:string,body:object={}){
 }
 function adopt(a:Account){
  account=a
- localStorage.setItem('week.owner',a.uid)
- localStorage.setItem('week.rev',String(a.rev))
- localStorage.removeItem('week.dirty')
+ appStorage.setItem('week.owner',a.uid)
+ appStorage.setItem('week.rev',String(a.rev))
+ appStorage.removeItem('week.dirty')
  put(a.data)
  notify('Сохранено на сервере')
 }
 let running:Promise<void>|undefined,timer=0
 export function changed(){
- localStorage.setItem('week.dirty','1')
+ appStorage.setItem('week.dirty','1')
  notify('Сохраняем…')
  clearTimeout(timer);timer=window.setTimeout(()=>void flush().catch(()=>{}),350)
 }
 export async function flush():Promise<void>{
  if(running){await running;return flush()}
- if(!localStorage.getItem('week.dirty'))return
- if(!account||account.uid!==localStorage.getItem('week.owner')){notify('Нет связи с профилем. Обнови страницу.');throw Error(status)}
+ if(!appStorage.getItem('week.dirty'))return
+ if(!account||account.uid!==appStorage.getItem('week.owner')){notify('Нет связи с профилем. Обнови страницу.');throw Error(status)}
  const data=read(),a=account
  running=call('save',{rev:a.rev,data,device:innerWidth<600?'phone':innerWidth<1000?'tablet':'desktop'}).then(x=>{
  a.rev=x.rev;a.awards=x.awards;a.data=data
- localStorage.setItem('week.rev',String(x.rev))
- if(JSON.stringify(data)===JSON.stringify(read())){localStorage.removeItem('week.dirty');notify('Сохранено на сервере')}
+ appStorage.setItem('week.rev',String(x.rev))
+ if(JSON.stringify(data)===JSON.stringify(read())){appStorage.removeItem('week.dirty');notify('Сохранено на сервере')}
  }).catch(e=>{notify('Сохранено локально. '+e.message);throw e}).finally(()=>{running=undefined})
  await running
 }
 export async function boot(){
  try{
  await fetch(apiRoot+'status',{headers:{'X-Week':'1'}})
- const a=await call('load'),old=localStorage.getItem('week.owner')
- if(!old||old===a.uid&&localStorage.getItem('week.dirty')){
- account=a;localStorage.setItem('week.owner',a.uid)
- if(old&&Number(localStorage.getItem('week.rev'))!==a.rev&&JSON.stringify(a.data)!==JSON.stringify(read())){
- a.rev=Number(localStorage.getItem('week.rev'));notify('Версии различаются. Выбери копию в профиле.');return
+ const a=await call('load'),old=appStorage.getItem('week.owner')
+ if(!old||old===a.uid&&appStorage.getItem('week.dirty')){
+ account=a;appStorage.setItem('week.owner',a.uid)
+ if(old&&Number(appStorage.getItem('week.rev'))!==a.rev&&JSON.stringify(a.data)!==JSON.stringify(read())){
+ a.rev=Number(appStorage.getItem('week.rev'));notify('Версии различаются. Выбери копию в профиле.');return
  }
  if(!old&&a.rev>0){adopt(a);return}
  if(old&&JSON.stringify(a.data)===JSON.stringify(read())){adopt(a);return}
- localStorage.setItem('week.rev',String(a.rev));changed()
+ appStorage.setItem('week.rev',String(a.rev));changed()
  }else adopt(a)
  }catch{notify('Сервер недоступен. Прогресс хранится на устройстве.')}
 }
@@ -79,7 +80,7 @@ export async function access(op:string,fields:object,transfer:boolean){
  }
  location.reload()
 }
-window.addEventListener('storage',e=>{if(e.key==='week.owner'&&e.newValue!==account?.uid)location.reload()})
+window.addEventListener('storage',e=>{if(e.key===storageKey('week.owner')&&e.newValue!==account?.uid)location.reload()})
 window.addEventListener('online',()=>void flush().catch(()=>{}))
 document.addEventListener('visibilitychange',()=>{if(document.hidden)void flush().catch(()=>{})})
 window.addEventListener('pagehide',()=>void flush().catch(()=>{}))

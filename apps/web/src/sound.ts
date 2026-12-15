@@ -1,10 +1,11 @@
+import {appStorage} from './storage'
 import {useEffect,useRef,useState} from 'react'
 
 export const defaults={music:false,plant:false,pings:true,motion:true,speed:30}
 export type Settings=typeof defaults
 const key='week.novel.prefs'
 function read():Settings{
- try{return {...defaults,...JSON.parse(localStorage.getItem(key)||'{}')}}catch{return defaults}
+ try{return {...defaults,...JSON.parse(appStorage.getItem(key)||'{}')}}catch{return defaults}
 }
 function tone(ctx:AudioContext,hz:number,volume:number,duration:number,delay=0,output:AudioNode=ctx.destination){
  const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+delay
@@ -55,7 +56,7 @@ export function useSound(quiet:boolean,enabled:boolean){
   unlock()
   const next={...prefs,...patch}
   setPrefs(next)
-  try{localStorage.setItem(key,JSON.stringify(next))}catch{warn('Настройки действуют только в этой вкладке.')}
+  try{appStorage.setItem(key,JSON.stringify(next))}catch{warn('Настройки действуют только в этой вкладке.')}
  }
  function ping(){
   const c=ctx.current

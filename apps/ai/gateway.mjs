@@ -50,12 +50,16 @@ export function gateway({dev=false,initializeCatalog=false,file=folder+'usage.sq
   const send=(data,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
   const fail=(error,status)=>send({error},status)
   if(req.headers['x-week']!=='1'||req.headers['sec-fetch-site']==='cross-site'||(req.headers.origin&&new URL(req.headers.origin).host!==req.headers.host))return fail('origin',403)
-  if(req.url==='/studio')return editor(req,res,send,fail)
   const sid=req.headers.cookie?.match(/(?:^|; *)week_session=([a-f0-9-]{36})/)?.[1]
   let owner=sid&&hash(sid)
   const known=owner&&db.prepare('SELECT id FROM sessions WHERE id=? AND expires>?').get(owner,start)
   if((known||req.url==='/view')&&(req.url==='/account'||req.url==='/view')&&req.method==='POST')return auth.handle(req,res,owner,send,fail)
   if(known)owner=auth.identity(owner)
+  if(req.url==='/studio'){
+   const expert=process.env.WEEK_EXPERT==='1'
+   if(expert&&!known)return fail('Обнови страницу для входа в демоверсию',403)
+   return editor(req,res,send,fail,expert?owner:null)
+  }
   if(req.method==='GET'&&req.url==='/status'){
    if(!known){
     const id=randomUUID();owner=hash(id)

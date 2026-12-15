@@ -112,7 +112,7 @@ export function insights(db){
  return {track,move,action}
 }
 
-export function statistics(db,b,now=Date.now()){
+export function statistics(db,b,now=Date.now(),owner=null){
  const date=v=>{
  if(!v)return null
  const ms=Date.parse(v+'T00:00:00+05:00')
@@ -123,7 +123,7 @@ export function statistics(db,b,now=Date.now()){
  if(from!==null&&to!==null&&from>to)throw Error('range')
  const groups=new Map()
  let undated=0
- for(const x of db.prepare('select started,device,fortnight,summary from progress_metrics').iterate()){
+ for(const x of db.prepare('select started,device,fortnight,summary from progress_metrics where ? is null or owner=?').iterate(owner,owner)){
  const r=JSON.parse(b.live?x.summary:x.fortnight)
  if(b.device&&x.device!==b.device||b.release&&r.release!==b.release)continue
  if(x.started===null){undated++;if(b.from||b.to||!b.live)continue}

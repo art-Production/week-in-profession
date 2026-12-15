@@ -1,3 +1,5 @@
+import {expertMode} from './apiRoot'
+import {appStorage} from './storage'
 import {Prose} from '@week/ui'
 import {Shared} from './Share'
 import {Profile} from './Profile'
@@ -19,7 +21,7 @@ const icons=[Factory,ChartNoAxesCombined,Workflow]
 type Screen='how'|'quiz'|'guest'|'task'|'saved'|'choose'|'intro'
 const storeKey='week.bookmarks.1'
 function restore():number[]{
- try{const a=JSON.parse(localStorage.getItem(storeKey)||'[]');return roles.flatMap((_,i)=>Array.isArray(a)&&a.includes(i)?[i]:[])}catch{return []}
+ try{const a=JSON.parse(appStorage.getItem(storeKey)||'[]');return roles.flatMap((_,i)=>Array.isArray(a)&&a.includes(i)?[i]:[])}catch{return []}
 }
 function App(){
  const [path,route]=useState(location.hash.slice(1))
@@ -35,7 +37,7 @@ function App(){
  },[])
  function saveList(next:Attempt[]){
   load(next)
-  try{localStorage.setItem('week.control.v1',JSON.stringify(next));changed();report(false)}
+  try{appStorage.setItem('week.control.v1',JSON.stringify(next));changed();report(false)}
   catch{report(true)}
   return true
  }
@@ -50,7 +52,7 @@ function App(){
  function toggle(i:number){
    const list=saved.includes(i)?saved.filter(v=>v!==i):[...saved,i]
    save(list)
-   try{localStorage.setItem(storeKey,JSON.stringify(list));changed()}catch{setWarn(true)}
+   try{appStorage.setItem(storeKey,JSON.stringify(list));changed()}catch{setWarn(true)}
  }
  function open(i:number){select(i);respond(null);set('task')}
  function quiz(){set('quiz')}
@@ -63,7 +65,7 @@ function App(){
   <a className="logo" href="#" aria-label="Неделя в профессии — главная"><span><Play size={24} strokeWidth={3} fill="currentColor"/></span>Неделя<br/>в профессии</a>
   <nav><a href="#" aria-current={!path?"page":undefined}>Главная</a><a href="#roles" aria-current={path.startsWith("roles")?"page":undefined}>Профессии</a><a href="#history">Мои пробы</a><button onClick={()=>set('how')}>Как это работает</button></nav>
   <div className="tools"><IconButton label="Избранное" onClick={()=>set('saved')}><Bookmark/>{saved.length>0&&<b>{saved.length}</b>}</IconButton>
-  <a className="btn white studioLink" title="Конструктор стажировок" aria-label="Конструктор стажировок" aria-current={path==='studio'?'page':undefined} href="#studio"><PanelsTopLeft/><span>Конструктор</span></a>
+  <a className="btn white studioLink" title="Конструктор стажировок" aria-label="Конструктор стажировок" aria-current={path==='studio'?'page':undefined} href={expertMode||import.meta.env.DEV?'#studio':'/expert/#studio'}><PanelsTopLeft/><span>Конструктор</span></a>
   <Button tone="white" aria-label="Личный кабинет" onClick={()=>location.assign('#profile')}><UserRound/><span>{account?.profile?.name||'Гость'}</span></Button></div>
  {path==="studio"&&<div id="studioMenu"/>}</header>}
  <main className="wrap">

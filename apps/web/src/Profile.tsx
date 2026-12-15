@@ -1,3 +1,4 @@
+import {appStorage} from './storage'
 import {useEffect,useState} from 'react'
 import {Button} from '@week/ui'
 import {Award,BookOpen,CheckCircle2,LockKeyhole,Footprints,Compass,Medal,MessagesSquare} from 'lucide-react'
@@ -42,7 +43,7 @@ export function Profile({saved}:{saved:number[]}){
  {reg&&<><label>Имя или псевдоним<input name="name" required maxLength={24}/></label><label>Класс<select name="grade" defaultValue="9">{[8,9,10,11].map(v=><option key={v}>{v}</option>)}</select></label></>}
  <label>Логин<input name="login" autoComplete="username" required minLength={3} maxLength={30}/></label>
  <label>Пароль<input name="password" autoComplete={reg?'new-password':'current-password'} type="password" required minLength={8} maxLength={128} placeholder="От 8 символов"/></label>
- {!!(list.length||saved.length||localStorage.getItem('week.survey.1'))&&<label className="transfer"><input type="checkbox" name="transfer" defaultChecked/><span>Перенести пробы, тест и избранное. При совпадении останется версия профиля.</span></label>}
+ {!!(list.length||saved.length||appStorage.getItem('week.survey.1'))&&<label className="transfer"><input type="checkbox" name="transfer" defaultChecked/><span>Перенести пробы, тест и избранное. При совпадении останется версия профиля.</span></label>}
  <div className="chips"><Button disabled={busy} type="submit">{reg?'Создать профиль':'Войти'}</Button><button className="btn quiet" type="button" onClick={()=>set(!reg)}>{reg?'Уже есть профиль':'Регистрация'}</button></div></form>}
  {status!=='Сохранено на сервере'&&<p role="status">{status}</p>}{status.includes('версии')||status.includes('Версии')||status.includes('вкладке')?<><Button onClick={()=>run(()=>resolveVersion(false))}>Загрузить с сервера</Button><Button tone="quiet" onClick={()=>{if(confirm('Заменить серверную копию данными этого устройства?'))void run(()=>resolveVersion(true))}}>Оставить локальную</Button></>:status.startsWith('Сохранено локально')?<Button tone="quiet" disabled={busy} onClick={()=>run(flush)}>Повторить сохранение</Button>:null}
  {error&&<p role="alert">{error}</p>}</section></div></div>

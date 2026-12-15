@@ -1,0 +1,16 @@
+redir /expert /expert/ 302
+handle_path /expert/* {
+    header Cache-Control "private, no-store"
+    header X-Robots-Tag "noindex"
+    handle /api/ai/* {
+        reverse_proxy 127.0.0.1:8174 {
+            header_up -Authorization
+            header_up -X-Studio-Key
+            header_down Set-Cookie "Path=/api/ai" "Path=/expert/api/ai"
+        }
+    }
+    handle {
+        root * /srv/week-demo/apps/web/dist
+        file_server
+    }
+}

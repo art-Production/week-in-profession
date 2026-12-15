@@ -139,3 +139,28 @@ test('Л-17 · прибытие и задержка появляются тол�
  assert.match(deliveryTimes(source,'Задержка'),/11:15.*15\./)
  assert.equal(deliveryTimes(source+source,'Задержка'),'')
 })
+
+test('Демостенд · две гостевые сессии изолированы без ключей ролей',async t=>{
+ const old=process.env.WEEK_EXPERT
+ process.env.WEEK_EXPERT='1'
+ const api=gateway({file:':memory:',dev:false,enabled:false,adapter:{stop(){}}})
+ const server=createServer(api.handle)
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ t.after(()=>{server.close();api.close();if(old===undefined)delete process.env.WEEK_EXPERT;else process.env.WEEK_EXPERT=old})
+ const base='http://127.0.0.1:'+server.address().port
+ const headers={'X-Week':'1','Content-Type':'application/json'}
+ const session=async()=> (await fetch(base+'/status',{headers})).headers.get('set-cookie').split(';')[0]
+ const call=async(cookie,op,body={},status=200)=>{
+  const response=await fetch(base+'/studio',{method:'POST',headers:{...headers,cookie},body:JSON.stringify({role:'author',op,...body})})
+  const result=await response.json()
+  assert.equal(response.status,status,op+' '+result.error)
+  return result
+ }
+ const a=await session(),b=await session()
+ await call('','list',{},403)
+ const {id}=await call(a,'create',{template:'economy'})
+ assert.equal((await call(a,'list',{role:'reviewer'}))[0].id,id)
+ assert.deepEqual(await call(b,'list'),[])
+ await call(b,'get',{id},404)
+ await call(b,'withdraw',{id,role:'publisher'},404)
+})

@@ -74,6 +74,7 @@ export function studio(db,adapter,enabled,dev=false){
  CREATE TABLE IF NOT EXISTS tickets(token TEXT PRIMARY KEY,id TEXT,v INTEGER);
  CREATE TABLE IF NOT EXISTS revisions(id TEXT,rev INTEGER,data TEXT,PRIMARY KEY(id,rev));
  CREATE TABLE IF NOT EXISTS proposals(token TEXT PRIMARY KEY,id TEXT,rev INTEGER,payload TEXT);`)
+ db.exec('CREATE TABLE IF NOT EXISTS demo_owners(course TEXT PRIMARY KEY,owner TEXT NOT NULL); CREATE INDEX IF NOT EXISTS demo_author ON demo_owners(owner)')
  const get=id=>JSON.parse(db.prepare('SELECT doc FROM courses WHERE id=?').get(id)?.doc||'null')
  const list=()=>db.prepare('SELECT doc FROM courses ORDER BY rowid DESC').all().map(row=>JSON.parse(row.doc))
  const release=(id,v)=>JSON.parse(db.prepare('SELECT data FROM releases WHERE id=? AND v=?').get(id,v)?.data||'null')
@@ -145,13 +146,16 @@ export function studio(db,adapter,enabled,dev=false){
    return {line:r.line,lesson:r.intro,task:r.task}
   }finally{pending.clear()}
  }
- async function run(req,b){
+ async function run(req,b,owner){
+  const own=id=>!owner||!!db.prepare('SELECT 1 FROM demo_owners WHERE course=? AND owner=?').get(id,owner)
+  const visible=id=>own(id)||!db.prepare('SELECT 1 FROM demo_owners WHERE course=?').get(id)
+  const drafts=()=>owner?db.prepare('SELECT doc FROM courses JOIN demo_owners ON course=id WHERE owner=? ORDER BY courses.rowid DESC').all(owner).map(r=>JSON.parse(r.doc)):list()
   const {op,id,rev,index,role}=b
   if(op==='demo')return lesson(demo.id,demo.version,demo.data)
   if(op==='demoAnswer')return assess(demo.data.steps[0],b.answer)
-  if(op==='catalog')return list().filter(x=>x.live).map(x=>card(x.id,x.live,release(x.id,x.live)))
+  if(op==='catalog')return list().filter(x=>x.live&&visible(x.id)).map(x=>card(x.id,x.live,release(x.id,x.live)))
   if(op==='start'){
-   const v=get(id)?.live
+   const v=visible(id)&&get(id)?.live
    requireThat(v&&v===b.version,'Публикация изменилась. Обнови каталог.',409)
    const ticket=randomUUID()
    db.prepare('INSERT INTO tickets VALUES(?,?,?)').run(ticket,id,v)
@@ -159,22 +163,26 @@ export function studio(db,adapter,enabled,dev=false){
   }
   if(op==='resume'||op==='answer'||op==='begin'){
    const t=db.prepare('SELECT * FROM tickets WHERE token=?').get(b.ticket)
-   requireThat(t,'Попытка не найдена',404)
+   requireThat(t&&visible(t.id),'Попытка не найдена',404)
    const c=release(t.id,t.v)
    if(op==='resume')return lesson(t.id,t.v,c)
    return checkStage(b,c)
   }
   const local=dev&&/^127\.0\.0\.1(:\d+)?$|^localhost(:\d+)?$/.test(req.headers.host)&&['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
   const keys={author:process.env.STUDIO_AUTHOR,reviewer:process.env.STUDIO_REVIEWER,publisher:process.env.STUDIO_PUBLISHER}
-  requireThat(Object.hasOwn(keys,role)&&(keys[role]?keys[role]===req.headers['x-studio-key']:local),'Нужен ключ выбранной роли',403)
+  requireThat(Object.hasOwn(keys,role)&&(owner||(keys[role]?keys[role]===req.headers['x-studio-key']:local)),'Нужен ключ выбранной роли',403)
   if(op==='budget'){requireThat(role==='author','Нужна роль автора',403);return {...authorBudget(db,keys.author).status(),enabled}}
-  if(op==='statistics')return statistics(db,b)
+  if(op==='statistics')return statistics(db,b,Date.now(),owner)
   if(op==='extract'){
    requireThat(role==='author'&&typeof b.content==='string','Импорт доступен автору',403)
    return extract(b.ext,Buffer.from(b.content,'base64'))
   }
-  if(op==='list')return list().map(({id,rev,live,approved,data})=>({id,rev,live,approved,name:data.name}))
+  if(op==='list')return drafts().map(({id,rev,live,approved,data})=>({id,rev,live,approved,name:data.name}))
   const creating=op==='create'
+  if(owner){
+   if(creating)requireThat(drafts().length<12,'В демоверсии можно создать до 12 стажировок.',429)
+   else requireThat(own(id),'Черновик не найден',404)
+  }
   const x=creating?{id:randomUUID(),rev:0,log:[],versions:[],live:0}:get(id)
   requireThat(x,'Черновик не найден',404)
   if(op==='get')return x
@@ -242,15 +250,16 @@ export function studio(db,adapter,enabled,dev=false){
    need('publisher');requireThat(x.live);x.live=0
   }else requireThat(false)
   x.log.unshift({at:Date.now(),op,role,rev:x.rev,detail})
+  if(owner&&creating)db.prepare('INSERT INTO demo_owners VALUES(?,?)').run(x.id,owner)
   db.prepare('INSERT OR REPLACE INTO courses VALUES(?,?)').run(x.id,JSON.stringify(x))
   return x
  }
- return async(req,res,send,fail)=>{
+ return async(req,res,send,fail,owner=null)=>{
   try{
    requireThat(req.method==='POST'&&req.headers['content-type']?.startsWith('application/json'))
    const chunks=[];let n=0
    for await(const part of req){n+=part.length;requireThat(n<=(req.headers['x-week-file']==='1'?14000000:300000),'Слишком большой документ');chunks.push(part)}
-   send(await run(req,JSON.parse(Buffer.concat(chunks).toString())))
+   send(await run(req,JSON.parse(Buffer.concat(chunks).toString()),owner))
   }catch(e){fail(e.status?e.message:'Проверь формат и заполнение полей',e.status||400)}
  }
 }

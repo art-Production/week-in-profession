@@ -1,3 +1,4 @@
+import {appStorage} from './storage'
 import {apiRoot} from './apiRoot'
 import {Overview} from './Overview'
 import {Clock3,MonitorSmartphone} from 'lucide-react'
@@ -26,12 +27,12 @@ export type Progress={grade?:number;reflection?:number[];reflectionDraft?:number
 const empty=():Progress=>({i:0,answers:[],reviews:[],interest:'',name:''})
 const store='week.courses.v1'
 export function sessions():Record<string,{title:string;version:number;state:Progress}>{
- try{return JSON.parse(localStorage.getItem(store)||'{}')||{}}catch{return {}}
+ try{return JSON.parse(appStorage.getItem(store)||'{}')||{}}catch{return {}}
 }
 export function CourseHistory(){
  const [items,set]=useState(sessions)
  const [error,warn]=useState(false)
- return <>{Object.entries(items).map(([id,t])=><div key={id} className="panel attempt-row"><a className="history" href={id==='demo-analysis'?'#demo/analysis':'#run/'+id}><div><b>{t.title} · {t.state.name||'Стажёр'}</b><br/><small>Версия {t.version} · {id==='demo-analysis'?(t.state.i?'Демо завершено':'Демо'):t.state.i===6?'Итоги':'Этап '+(t.state.i+1)}</small></div><ArrowRight/></a><Button tone="quiet" onClick={()=>{if(confirm('Удалить эту попытку и её работы из истории?')){const all=sessions();delete all[id];try{localStorage.setItem(store,JSON.stringify(all));changed();set(all)}catch{warn(true)}}}}>Удалить</Button></div>)}{error&&<p role="alert">Не удалось обновить историю.</p>}</>
+ return <>{Object.entries(items).map(([id,t])=><div key={id} className="panel attempt-row"><a className="history" href={id==='demo-analysis'?'#demo/analysis':'#run/'+id}><div><b>{t.title} · {t.state.name||'Стажёр'}</b><br/><small>Версия {t.version} · {id==='demo-analysis'?(t.state.i?'Демо завершено':'Демо'):t.state.i===6?'Итоги':'Этап '+(t.state.i+1)}</small></div><ArrowRight/></a><Button tone="quiet" onClick={()=>{if(confirm('Удалить эту попытку и её работы из истории?')){const all=sessions();delete all[id];try{appStorage.setItem(store,JSON.stringify(all));changed();set(all)}catch{warn(true)}}}}>Удалить</Button></div>)}{error&&<p role="alert">Не удалось обновить историю.</p>}</>
 }
 export function useCatalog(path:string){
  const [rows,set]=useState<Published[]>([])
@@ -49,7 +50,7 @@ export function CourseCard({row,bookmark}:{row:Published;bookmark?:React.ReactNo
   wait(true)
   try{
    const {ticket}=await api<{ticket:string}>({op:'start',id:row.id,version:row.version})
-   localStorage.setItem(store,JSON.stringify({...sessions(),[ticket]:{title:row.name,version:row.version,state:{...empty(),grade,name:name.trim()||'Стажёр'}}}))
+   appStorage.setItem(store,JSON.stringify({...sessions(),[ticket]:{title:row.name,version:row.version,state:{...empty(),grade,name:name.trim()||'Стажёр'}}}))
    changed();location.hash='run/'+ticket
   }catch(e){warn((e as Error).message);wait(false)}
  }
@@ -82,7 +83,7 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
  function save(patch:Partial<Progress>){
   const next={...p,...patch}
   set(next)
-  if(ticket)try{localStorage.setItem(store,JSON.stringify({...sessions(),[ticket]:{title:course.name,version:course.version,state:next}}));changed()}catch{warn('Не удалось сохранить изменения в браузере.')}
+  if(ticket)try{appStorage.setItem(store,JSON.stringify({...sessions(),[ticket]:{title:course.name,version:course.version,state:next}}));changed()}catch{warn('Не удалось сохранить изменения в браузере.')}
  }
  function answer(x:Partial<Answer>){const answers=p.answers.slice();answers[i]={...a,...x};save({answers})}
  const cfg=course.settings||defaults

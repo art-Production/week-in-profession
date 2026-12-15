@@ -100,7 +100,7 @@ export function Studio(){
  useEffect(()=>{mount(document.getElementById('studioMenu'))},[])
 
  const toolbar=<>
- {expert&&<p className="reply">Демо для экспертов · общий учебный каталог. Переключай роли в верхнем меню без дополнительных ключей. Используй вымышленные данные. Публикации видны только на этом стенде.</p>}
+ {expert&&<p className="reply">Демоверсия конструктора. Переключай роли в верхнем меню. Твои черновики и публикации видны только тебе. Используй учебные данные. <a href="/">Вернуться на основной сайт</a></p>}
  {doc&&<button className="crumb" onClick={library} disabled={!!busy}><ArrowLeft size={18}/>Мои стажировки</button>}
  {menu&&createPortal(<div className="studioAccess">
  <label>Роль<select aria-label="Роль в конструкторе" value={role} disabled={dirty||!!busy||preview!==null} onChange={e=>changeRole(e.target.value as Role)}>{Object.entries(roles).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>

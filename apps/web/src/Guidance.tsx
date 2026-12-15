@@ -1,3 +1,4 @@
+import {appStorage} from './storage'
 import {useState} from 'react'
 import {ArrowRight} from 'lucide-react'
 import {Button,Prose} from '@week/ui'
@@ -7,7 +8,7 @@ import {changed} from './sync'
 const key='week.survey.1'
 type Survey={version:1;draft?:number[];last?:number[]}
 function read():Survey{
- try{const x=JSON.parse(localStorage.getItem(key)||'null');if(validSurvey(x))return x}catch{}
+ try{const x=JSON.parse(appStorage.getItem(key)||'null');if(validSurvey(x))return x}catch{}
  return {version:1}
 }
 const examples=['Проверь, в какой момент датчик показал 473 мл.','Сравни стоимость двух вариантов доставки.','Расспроси мастера о повторных записях.']
@@ -20,7 +21,7 @@ export function Guidance({close}:{close:()=>void}){
  function save(draft:number[]){
  const next:Survey=draft.length===questions.length?{version:1,last:draft}:{...state,draft}
  set(next);show(false)
- try{localStorage.setItem(key,JSON.stringify(next));changed();warn(false)}catch{warn(true)}
+ try{appStorage.setItem(key,JSON.stringify(next));changed();warn(false)}catch{warn(true)}
  }
  const rows=rank(answers)
  return <div className="guidance">
