@@ -75,6 +75,7 @@ export function studio(db,adapter,enabled,dev=false){
  CREATE TABLE IF NOT EXISTS revisions(id TEXT,rev INTEGER,data TEXT,PRIMARY KEY(id,rev));
  CREATE TABLE IF NOT EXISTS proposals(token TEXT PRIMARY KEY,id TEXT,rev INTEGER,payload TEXT);`)
  db.exec('CREATE TABLE IF NOT EXISTS demo_owners(course TEXT PRIMARY KEY,owner TEXT NOT NULL); CREATE INDEX IF NOT EXISTS demo_author ON demo_owners(owner)')
+ db.exec('CREATE TABLE IF NOT EXISTS demo_examples(course TEXT PRIMARY KEY)')
  const get=id=>JSON.parse(db.prepare('SELECT doc FROM courses WHERE id=?').get(id)?.doc||'null')
  const list=()=>db.prepare('SELECT doc FROM courses ORDER BY rowid DESC').all().map(row=>JSON.parse(row.doc))
  const release=(id,v)=>JSON.parse(db.prepare('SELECT data FROM releases WHERE id=? AND v=?').get(id,v)?.data||'null')
@@ -148,6 +149,7 @@ export function studio(db,adapter,enabled,dev=false){
  }
  async function run(req,b,owner){
   const own=id=>!owner||!!db.prepare('SELECT 1 FROM demo_owners WHERE course=? AND owner=?').get(id,owner)
+  const example=id=>!!owner&&!!db.prepare('SELECT 1 FROM demo_examples WHERE course=?').get(id)
   const visible=id=>own(id)||!db.prepare('SELECT 1 FROM demo_owners WHERE course=?').get(id)
   const drafts=()=>owner?db.prepare('SELECT doc FROM courses JOIN demo_owners ON course=id WHERE owner=? ORDER BY courses.rowid DESC').all(owner).map(r=>JSON.parse(r.doc)):list()
   const {op,id,rev,index,role}=b
@@ -177,11 +179,14 @@ export function studio(db,adapter,enabled,dev=false){
    requireThat(role==='author'&&typeof b.content==='string','Импорт доступен автору',403)
    return extract(b.ext,Buffer.from(b.content,'base64'))
   }
-  if(op==='list')return drafts().map(({id,rev,live,approved,data})=>({id,rev,live,approved,name:data.name}))
+  if(op==='list'){
+   const examples=owner?db.prepare('SELECT doc FROM courses JOIN demo_examples ON course=id ORDER BY courses.rowid').all().map(row=>JSON.parse(row.doc)):[]
+   return [...examples,...drafts()].map(({id,rev,live,approved,data})=>({id,rev,live,approved,name:data.name,...(example(id)?{example:true}:{})}))
+  }
   const creating=op==='create'
   if(owner){
    if(creating)requireThat(drafts().length<12,'В демоверсии можно создать до 12 стажировок.',429)
-   else requireThat(own(id),'Черновик не найден',404)
+   else requireThat(own(id)||example(id),'Черновик не найден',404)
   }
   const x=creating?{id:randomUUID(),rev:0,log:[],versions:[],live:0}:get(id)
   requireThat(x,'Черновик не найден',404)

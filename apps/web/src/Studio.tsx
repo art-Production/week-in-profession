@@ -12,7 +12,7 @@ import {api,Player} from './CoursePlayer'
 const roles={author:'Автор',reviewer:'Проверяющий',publisher:'Издатель'}
 type Role=keyof typeof roles
 const actions:Record<string,string>={create:'Создание',save:'Сохранение',approve:'Утверждение',publish:'Публикация',withdraw:'Снятие с публикации',proof:'Успешный прогон',restore:'Восстановление версии'}
-type Row={id:string;rev:number;live:number;approved:number;name:string}
+type Row={example?:boolean;id:string;rev:number;live:number;approved:number;name:string}
 type Doc=Row&{data:Course;versions:number[];proof?:{rev:number;at:number};log:{op:string;rev:number;at:number;role:Role;detail:unknown}[]}
 type Proposal={token:string;patch:Partial<Stage>&Partial<Course>&{plan?:Partial<Course>;preset?:boolean}}
 const initial=():Course=>({name:'Новая профессия',brief:'',source:'',area:'',activity:'',final:'Что тебе хотелось бы попробовать ещё раз?',steps:[blank()]})
@@ -100,7 +100,7 @@ export function Studio(){
  useEffect(()=>{mount(document.getElementById('studioMenu'))},[])
 
  const toolbar=<>
- {expert&&<p className="reply">Демоверсия конструктора. Переключай роли в верхнем меню. Твои черновики и публикации видны только тебе. Используй учебные данные. <a href="/">Вернуться на основной сайт</a></p>}
+ {expert&&<p className="reply">Демоверсия конструктора. Переключай роли в верхнем меню. Общие примеры можно менять прямо здесь. Новые стажировки видны только тебе. Используй учебные данные. <a href="/">Вернуться на основной сайт</a></p>}
  {doc&&<button className="crumb" onClick={library} disabled={!!busy}><ArrowLeft size={18}/>Мои стажировки</button>}
  {menu&&createPortal(<div className="studioAccess">
  <label>Роль<select aria-label="Роль в конструкторе" value={role} disabled={dirty||!!busy||preview!==null} onChange={e=>changeRole(e.target.value as Role)}>{Object.entries(roles).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
@@ -115,9 +115,14 @@ export function Studio(){
  {role==='author'&&<div className="newCourse"><Button tone="lime" disabled={!!busy} onClick={()=>operation('create',{data:initial()})}><FilePlus2 size={18}/>Создать стажировку</Button>
  <details><summary>Начать с шаблона</summary><p>Шаблон создаёт отдельный черновик. Исходная стажировка и работы школьников останутся без изменений.</p>
  <div className="chips">{[['economy','Экономист · 6 заданий'],['analyst','Системный аналитик · 1 этап']].map(([template,title])=><Button tone="white" key={template} disabled={!!busy} onClick={()=>operation('create',{template,data:initial()})}>{title}</Button>)}</div></details></div>}
+ {rows.some(x=>x.example)&&<section><h2>Примеры готовых стажировок</h2>
+ <p>Открой стажировку, чтобы посмотреть сцены и задания. Сохранённые изменения увидят другие авторы. В каталоге останется опубликованная версия до следующего выпуска.</p>
+ {rows.filter(x=>x.example).map(x=><div key={x.id} className="demoCourse">
+ <button className="option" disabled={!!busy} onClick={()=>operation('get',{id:x.id})}><b>{x.name}</b> · {x.live?'Опубликовано · v'+x.live:'Не опубликовано'}{x.rev!==x.live?' · Редакция '+x.rev:''}</button>
+ {!!x.live&&<a className="btn white" href={'#course/'+x.id}>Пройти</a>}</div>)}</section>}
  <div className="page-title"><h2>Мои стажировки</h2>{role==='author'&&<label className="btn white">Импорт JSON<input hidden type="file" accept=".json" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;e.target.value='';try{if(f.size>280000)throw Error();await operation('create',{data:JSON.parse(await f.text()),origin:true})}catch{warn('Нужен JSON конструктора до 280 КБ.')}}}/></label>}</div>
- {!rows.length&&!busy&&<p>Здесь появятся сохранённые версии.</p>}
- {rows.map(x=><button key={x.id} className="option" disabled={!!busy} onClick={()=>operation('get',{id:x.id})}><b>{x.name||'Без названия'}</b> · Редакция {x.rev} · {x.live?'В каталоге v'+x.live:x.approved?'Утверждено':'Черновик'}</button>)}</div>
+ {!rows.some(x=>!x.example)&&!busy&&<p>Здесь появятся сохранённые версии.</p>}
+ {rows.filter(x=>!x.example).map(x=><button key={x.id} className="option" disabled={!!busy} onClick={()=>operation('get',{id:x.id})}><b>{x.name||'Без названия'}</b> · Редакция {x.rev} · {x.live?'В каталоге v'+x.live:x.approved?'Утверждено':'Черновик'}</button>)}</div>
  if(preview!==null){
   const slice=preview<0?draft.steps:[draft.steps[preview]]
   return <div className="explore studio"><div className="studioBar"><Button tone="white" disabled={!!busy} onClick={()=>play(null)}><ArrowLeft/>В редактор</Button><b>Предпросмотр · без сохранения попытки</b></div>{notice}

@@ -66,3 +66,7 @@ body:has(.courseRun.stage-view) #root > :is(header,footer){display:none}
  .courseEnd :is(summary,h3){break-after:avoid}
  .courseEnd summary{list-style:none}
 }
+
+.demoCourse{display:flex;align-items:center;gap:12px;margin:12px 0}
+.demoCourse .option{margin:0;flex:1}
+@media(max-width:540px){.demoCourse{flex-direction:column;align-items:stretch}}
