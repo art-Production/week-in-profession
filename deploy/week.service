@@ -1,0 +1,20 @@
+[Unit]
+Description=Week in Profession API
+After=network.target
+
+[Service]
+User=week
+WorkingDirectory=/srv/week
+StateDirectory=week
+EnvironmentFile=/etc/week.env
+Environment=WEEK_DB=/var/lib/week/usage.sqlite
+ExecStart=/usr/bin/node apps/ai/server.mjs
+Restart=on-failure
+RestartSec=5
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

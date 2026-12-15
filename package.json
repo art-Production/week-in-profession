@@ -1,0 +1,1 @@
+{"name":"week-in-profession","private":true,"workspaces":["apps/*","packages/*"],"scripts":{"dev":"npm run dev -w @week/web","build":"npm run build -w @week/web","preview":"npm run preview -w @week/web","test":"node --test tests/*.test.mjs"}}

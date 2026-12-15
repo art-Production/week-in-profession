@@ -1,0 +1,116 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createServer} from 'node:http'
+import {gateway} from '../apps/ai/gateway.mjs'
+import {issues} from '../apps/web/src/course.ts'
+import {template} from '../apps/ai/templates.mjs'
+async function stand(t,dev=true){
+ const api=gateway({file:':memory:',dev,enabled:true,adapter:{stop(){},async run({key,ctx}){
+  if(key==='G15')return {value:{value:'Замени 600 на 360.'}}
+  if(key==='G05')return {value:{intro:'Вводная',line:'Сообщение',task:'Действие'}}
+  if(key==='G03')return {value:{steps:Array.from({length:6},(_,n)=>({action:'Этап '+n,output:'Форма',tool:'form'})),final:'Что запомнилось?'}}
+ }}})
+ const server=createServer(api.handle)
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ t.after(()=>{server.close();api.close()})
+ return async(op,fields={},status=200)=>{
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/studio',{method:'POST',headers:{'X-Week':'1','Content-Type':'application/json'},body:JSON.stringify({role:'author',op,...fields})})
+  const result=await response.json()
+  assert.equal(response.status,status,op+' '+result.error)
+  return result
+ }
+}
+test('Публикация требует прохождения, сверки и прав, версия закрепляется за попыткой',async t=>{
+ const call=await stand(t)
+ const {id,rev,data}=await call('create',{template:'economy'})
+ assert.deepEqual(issues(data),[])
+ const state={id,rev},publish={...state,role:'publisher'},approve={...state,role:'reviewer',confirm:true}
+ assert.deepEqual(await call('catalog'),[])
+ await call('publish',publish,400)
+ await call('approve',approve,400)
+ await call('proof',{...state,answers:[]},400)
+ const answers=data.steps.map(s=>({value:s.answer,note:'Сравнил затраты'}))
+ await call('proof',{...state,answers})
+ await call('approve',{...state,confirm:true},403)
+ await call('approve',approve)
+ await call('publish',publish)
+ const [row]=await call('catalog')
+ assert.equal(row.name,'Экономист')
+ const {ticket,course}=await call('start',{id,version:rev})
+ assert.equal(course.source,undefined)
+ assert.equal(course.steps[0].answer,undefined)
+ const edited=await call('save',{...state,data:{...data,name:'Новая редакция'}})
+ assert.equal(edited.approved,null)
+ assert.equal(edited.proof,null)
+ assert.equal((await call('revision',{id,rev:2,version:1})).name,'Экономист')
+ await call('save',{...state,data},409)
+ await call('publish',{...publish,rev:2},400)
+ await call('withdraw',{...publish,rev:2})
+ assert.deepEqual(await call('catalog'),[])
+ await call('start',{id,version:1},409)
+ assert.equal((await call('resume',{ticket})).name,'Экономист')
+ assert.equal((await call('answer',{ticket,index:2,answer:{value:'0',note:''}})).ok,false)
+ for(const [index,answer] of answers.entries())assert.ok((await call('answer',{ticket,index,answer})).ok)
+ const restored=await call('restore',{id,rev:2,version:1})
+ assert.equal(restored.rev,3)
+ assert.equal(restored.data.name,'Экономист')
+ assert.equal(restored.proof,null)
+})
+test('Шаблон С1 доступен только в редакторе. Предложения не меняют черновик',async t=>{
+ const call=await stand(t)
+ const {id,rev,data}=await call('create',{template:'analyst'})
+ assert.ok(issues(data).length)
+ const state={id,rev}
+ const {patch,token}=await call('generate',{...state,mode:'week'})
+ assert.equal(patch.steps.length,6)
+ assert.equal(patch.steps[3].line,'Сообщение')
+ assert.deepEqual((await call('get',state)).data,data)
+ const saved=await call('save',{...state,data:{...data,...patch},token})
+ assert.equal(saved.log[0].detail.mode,'week')
+ await call('save',{id,rev:2,data,token},400)
+ await call('generate',{id,rev:2,index:0,mode:'shorten'},400)
+})
+test('На сервере без авторизации доступны только опубликованные материалы',async t=>{
+ const call=await stand(t,false)
+ await call('list',{},403)
+ await call('create',{template:'economy'},403)
+ assert.deepEqual(await call('catalog'),[])
+})
+test('Ошибки при повторе названия, пустых вариантах и некорректном эталоне',()=>{
+ const c=template('economy')
+ c.steps[1].title=c.steps[0].title
+ c.steps[0].options[0]=''
+ c.steps[2].answer='1.2.3'
+ for(const n of [0,1,2])assert.ok(issues(c).some(x=>x.step===n))
+})
+test('Генерация недели расходует семь вызовов, при отказе до вызова резерв возвращается',async t=>{
+ const call=await stand(t)
+ const initial=await call('budget')
+ const {id,rev}=await call('create',{template:'economy'})
+ await call('generate',{id,rev,mode:'week'})
+ const after=await call('budget')
+ assert.equal(after.used-initial.used,7)
+ assert.equal(initial.remaining-after.remaining,7)
+ await call('generate',{id,rev,mode:'hints',index:9},400)
+ assert.equal((await call('budget')).remaining,after.remaining)
+ await call('budget',{role:'reviewer'},403)
+})
+test('Условия сохраняются в версии, неверные настройки блокируются',async t=>{
+ const call=await stand(t)
+ const {id,rev,data}=await call('create',{template:'economy'})
+ const settings={mode:'challenge',minutes:10,level:'advanced',attempts:1}
+ await call('save',{id,rev,data:{...data,settings:{...settings,minutes:0}}},400)
+ await call('save',{id,rev,data:{...data,settings}})
+ const state={id,rev:2}
+ const answers=data.steps.map(s=>({value:s.answer,note:'Расчёт'}))
+ await call('proof',{...state,answers})
+ await call('approve',{...state,role:'reviewer',confirm:true})
+ await call('publish',{...state,role:'publisher'})
+ const {ticket}=await call('start',{id,version:2})
+ await call('save',{...state,data})
+ assert.deepEqual((await call('resume',{ticket})).settings,settings)
+ await call('begin',{index:2,ticket})
+ const r=await call('answer',{ticket,index:2,answer:{value:'0',note:''},request:'a'.repeat(36),expected:0})
+ assert.equal(r.closed,'attempts')
+ assert.equal((await call('begin',{ticket,index:2})).closed,'attempts')
+})

@@ -1,0 +1,90 @@
+#root>header.wrap{height:auto;min-height:88px;flex-wrap:wrap;gap:12px;padding:14px 0}
+#root header nav{display:flex;gap:clamp(14px,2vw,32px);align-items:center}
+#root header [aria-current=page]{color:var(--purple);text-decoration:underline;text-underline-offset:6px}
+#root header .tools{gap:8px}
+#root header .tools .btn span{max-width:136px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studioMenu{flex:1 0 100%;min-width:0}
+.studioAccess,.studioAccess label,.newCourse,.exportRow,.chatCompose,.careerInfo h3,.inlineHeading{display:flex;align-items:center;gap:12px}
+.studioAccess{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);padding:10px 0 0;font-size:15px}
+.studioAccess :is(select,input){font:inherit;border:1px solid var(--line);color:var(--deep);border-radius:16px;background:white;padding:10px 16px;max-width:100%}
+.studioAccess select{appearance:none;padding-right:42px;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Cpath d='M4 6l5 5 5-5' fill='none' stroke='%23503190' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
+.studioAccess details{position:relative;max-width:100%}
+.studioAccess summary,.newCourse summary,.statGroup summary{cursor:pointer;color:var(--purple);font-weight:550;padding:10px 0}
+.studioAccess details>div{position:absolute;z-index:20;right:0;top:100%;background:white;box-shadow:0 12px 40px #27194225;border-radius:22px;padding:24px;width:min(410px,90vw);line-height:1.55;max-height:65dvh;overflow:auto}
+.studioAccess details label{display:grid;margin-bottom:12px}
+.newCourse{flex-wrap:wrap;margin:20px auto 32px;gap:20px}
+.newCourse details[open]{flex-basis:100%}
+.statsTitle h1{flex:1 1 490px}
+#root .stats fieldset{align-items:flex-end;gap:12px}
+#root .stats fieldset label{display:grid;min-width:0;margin:0;gap:6px;font-size:14px}
+#root .stats fieldset :is(input,select,.btn){margin:0;height:50px;min-height:50px}
+.statGroup{margin:14px 0;border-top:1px solid var(--line);padding:10px 0}
+.statGroup summary{font-size:18px}
+#root .profileAttempt .history{padding:0;min-height:0;margin:0 0 10px;gap:8px;flex-wrap:wrap}
+.profileAttempt progress{display:block;width:100%;height:8px;accent-color:var(--purple);border:0;border-radius:10px;overflow:hidden}
+.profileAttempt progress::-webkit-progress-bar{background:#e2d9f8}
+.profileAttempt progress::-webkit-progress-value{background:var(--purple);border-radius:10px}
+.profileAttempt .chips{margin:14px 0 0}.profileAttempt .chips:empty{display:none}
+.trophies{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));gap:10px}
+.trophies button{display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;border-radius:18px;background:#f4f3f8;color:#615b71;padding:16px 5px;text-align:center;font-size:13px}
+.trophies button.earned{color:white;background:#442b79}
+.trophies button>span:first-child{position:relative;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#dfdce9}
+.trophies button.earned>span:first-child{color:#2c1955;background:var(--lime)}
+.trophies button svg+svg{position:absolute;right:-4px;bottom:0;background:white;color:#503190;padding:2px;border-radius:50%}
+.trophies button small{margin-top:auto;color:inherit}.trophies button.earned small{color:var(--lime)}
+.trophies [role=tooltip]{display:none;position:absolute;bottom:calc(100% + 6px);background:#28174c;color:white;border-radius:14px;padding:12px;width:160px;z-index:5;box-shadow:0 4px 14px #23134533}
+.trophies button:is(:hover,:focus) [role=tooltip]{display:block}
+#root .explore :is(.aiControl label,label.transfer,label.consent){display:flex;align-items:center;flex-direction:row;gap:10px;line-height:1.45;margin:12px 0}
+#root .explore :is(.aiControl,.transfer,.consent) input[type=checkbox]{appearance:auto;flex:none;width:19px;height:19px;min-height:19px;margin:0;padding:0;accent-color:var(--purple);cursor:pointer}
+#root .aiControl label span{flex:1;min-width:0}
+#root .chatCompose,#root .workspace .composer{display:flex;align-items:center;gap:12px;margin:14px 0}
+#root .workspace .composer input,#root .chatCompose textarea{min-width:0;flex:1;margin:0;border-radius:18px;min-height:52px;padding:12px 16px}
+#root .workspace :is(.chatCompose,.composer) .btn{flex:none;margin:0;min-height:50px}
+.exportRow{flex-wrap:wrap;margin-top:12px}
+#root .exportRow .btn{margin:0;min-height:44px;font-size:15px;padding:8px 14px}
+#root .inlineHeading{margin-top:0}
+.careerInfo{margin:22px 0}.careerInfo h2{margin-top:0}
+.careerGrid{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:18px}
+.careerGrid>div{padding:20px;border-radius:22px;background:#f6f3fc}.careerGrid>div:last-child{background:#ecf8d7}
+#root .careerGrid h3{margin:0 0 12px;font-size:19px}.careerGrid ul{padding-left:20px;margin:0}.careerGrid li+li{margin-top:6px}.careerGrid strong{font:700 22px Comfortaa;color:var(--deep)}.careerGrid a{text-decoration:underline}
+@media(max-width:1180px){
+ #root header nav{order:3;flex:1 0 100%;justify-content:center;flex-wrap:wrap;font-size:15px;padding:6px 0}
+ #studioMenu{order:4}.careerGrid{grid-template-columns:1fr 1fr}.careerGrid>div:first-child{grid-column:1/-1}
+}
+@media(max-width:720px){
+ #root>header.wrap{min-height:0;gap:8px}#root header nav{font-size:14px;gap:10px 16px}
+ #root header .tools .btn{padding:0;width:40px;min-height:40px}#root header .tools .btn span{display:none}
+ #root header .tools{gap:4px}.careerGrid{grid-template-columns:1fr}
+ .studioAccess{justify-content:space-between;font-size:14px;gap:4px}.studioAccess details{position:static}.studioAccess details>div{position:static;width:100%;margin-bottom:10px}
+ .studioAccess details[open]{flex-basis:100%}.trophies{grid-template-columns:1fr 1fr}
+ .trophies button:nth-child(odd) [role=tooltip]{left:0}.trophies button:nth-child(even) [role=tooltip]{right:0}
+ #root .chatCompose{flex-wrap:wrap}#root .chatCompose textarea{flex:1 1 200px}
+ #root .chatCompose .btn{max-width:100%;white-space:normal}
+ #root .exportRow{gap:6px}#root .exportRow .btn{font-size:13px;padding:6px 9px}
+}
+@media(max-width:390px){#root header .logo{font-size:14px;gap:6px}#root header .logo span{width:30px;height:30px}#root header nav{display:grid;grid-template-columns:1fr 1fr;justify-items:center}}
+
+#root .stats fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.08fr) minmax(0,1.15fr) auto}
+#root .stats fieldset .btn{padding-inline:16px}
+#root .stats fieldset input{padding-inline:11px}
+#root .stats fieldset select{padding-left:12px;padding-right:32px;background-position:right 10px center}
+.trophies{grid-template-columns:repeat(4,minmax(0,1fr))}
+.trophies b{font-size:clamp(12px,1.2vw,14px)}
+.trophies button:first-child [role=tooltip]{left:0}.trophies button:last-child [role=tooltip]{right:0}
+@media(min-width:861px) and (max-width:1070px){
+ #root .stats fieldset{grid-template-columns:1fr 1fr 1fr 1.12fr auto;gap:8px}
+ #root .stats fieldset :is(input,select,.btn){font-size:14px}
+ #root .stats fieldset .btn{padding-inline:11px;gap:6px}
+}
+@media(max-width:920px){.trophies{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){#root .stats fieldset{grid-template-columns:repeat(2,minmax(0,1fr))}#root .stats fieldset .btn{grid-column:1/-1}}
+@media(max-width:490px){#root .stats fieldset{grid-template-columns:1fr}}
+@media(min-width:1181px) and (max-width:1320px){#root header nav{gap:16px;font-size:15px}#root header .tools .btn{padding-inline:14px}}
+
+.split:has(> .profile){align-items:stretch}
+.split > .profile + aside .steps{margin-bottom:0}
+.split > .profile + aside .steps li:last-child{border-bottom:0;padding-bottom:0}
+@media(min-width:851px){
+  .split > .profile + aside:has(> .tour){display:grid;grid-template-rows:minmax(130px,1fr) auto auto}
+  .split > .profile + aside > .tour{width:100%;height:100%;min-height:0;max-height:none;object-fit:cover}
+}

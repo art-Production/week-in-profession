@@ -1,0 +1,1 @@
+export function attach(server:import('vite').ViteDevServer|import('vite').PreviewServer):void

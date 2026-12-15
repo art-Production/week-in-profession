@@ -1,0 +1,16 @@
+.results{display:grid;gap:22px;max-width:1080px;margin:auto}
+.results .panel{min-width:0;margin:0;scroll-margin-top:100px}
+.results .resultHero{background:linear-gradient(115deg,#291849,#503190);color:white}
+.results .resultHero :is(h1,small,p){color:inherit}
+.results .resultHero p:last-child{font-size:14px;color:#e5ddff;margin-bottom:0}
+.results .outcomes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.results .outcomes .panel:first-child{background:#eae4ff}
+.results .outcomes h3{font-size:18px}
+.results p{line-height:1.55;text-align:left}
+.results .btn{height:auto;white-space:normal;padding-block:12px}
+.results fieldset{min-width:0;border:0;padding:0;margin:24px 0}
+.results legend{font-weight:bold;margin-bottom:12px}
+.results textarea{margin-bottom:20px}
+.results summary{cursor:pointer;line-height:1.5}
+.results .chips{flex-wrap:wrap}
+.results .panel:focus{outline:none}

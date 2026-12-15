@@ -1,0 +1,10 @@
+.proofPage{padding-block:clamp(20px,7vh,80px);max-width:740px;margin:auto}
+.proofCard{padding:clamp(16px,3vw,26px);border-radius:24px;background:#f2effb;color:#2c1955;margin:18px 0;overflow-wrap:anywhere}
+.proofCard small{font-weight:600;letter-spacing:.04em}
+.proofCard h2{margin:12px 0}.proofCard div{display:flex;align-items:center;gap:10px;margin:12px 0}.proofCard svg{flex:none;color:#573690}
+.stats{margin:20px auto;min-width:0;max-width:100%}.stats fieldset,.metrics{display:flex;gap:14px;flex-wrap:wrap;border:0;padding:0;align-items:end;min-width:0}
+.stats fieldset label{min-width:0;flex:1 1 165px}.stats select,.stats input{max-width:100%;width:100%;min-width:0}
+.metrics{margin:24px 0;align-items:stretch}.metrics>div{flex:1 1 145px;background:#f1eefb;border-radius:20px;padding:18px}.metrics>div:last-child{background:#33205f;color:white}.metrics strong{display:block;font:700 30px Comfortaa,sans-serif;margin-top:8px}.metrics>div:last-child strong{color:#c6f554}
+.stats article{margin:26px 0}.stats progress{display:block;width:100%;accent-color:#513391;margin-top:10px}.statScroll{overflow:auto;border-radius:16px;border:1px solid #e6dff3}
+.stats table{width:100%;border-collapse:collapse;font-size:14px}.stats :is(th,td){padding:12px 14px;text-align:center;border-bottom:1px solid #ebe7f2}.stats th:first-child{text-align:left;min-width:168px;overflow-wrap:anywhere}.stats thead{background:#f1eefb}.stats tbody tr:last-child>*{border:none}
+@media(max-width:600px){.metrics>div{flex-basis:112px;padding:14px}.stats .btn{white-space:normal}.stats fieldset>*{max-width:100%}}

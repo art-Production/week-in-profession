@@ -1,0 +1,4 @@
+.aiControl{display:grid;gap:6px;margin:8px 0;font-size:14px;line-height:1.45}
+.explore .aiControl label{display:flex;align-items:flex-start;gap:9px;font-weight:400;margin:0}
+.explore .aiControl input{width:18px;height:18px;flex:none;margin:1px 0;accent-color:#503190}
+.aiControl [role=status]{color:#522f85}

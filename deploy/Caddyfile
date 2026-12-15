@@ -1,0 +1,10 @@
+{$WEEK_HOST} {
+    encode gzip
+    handle /api/ai/* {
+        reverse_proxy 127.0.0.1:8173
+    }
+    handle {
+        root * /srv/week/apps/web/dist
+        file_server
+    }
+}
