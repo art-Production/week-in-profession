@@ -17,7 +17,7 @@ export function CourseRoom({course,ticket,i,name,grade,stories,save,scene,show,c
  const questions=lines.length?lines.map(x=>[x.question,x.reply]):[['Что нужно сделать?',s.task],['С чего начать?',s.hint]]
  const locked=lines.length>p.asked.length
  const graph:Story={
- welcome:{speaker:'Артём',mood:'happy',text:s.title+'. '+s.lesson,next:'alert'},
+ welcome:{speaker:'Артём',mood:'happy',text:s.title.trim().replace(/([^.!?…])$/,'$1.')+' '+s.lesson,next:'alert'},
  alert:{speaker:s.actor,mood:s.mood,text:s.line,next:'brief'},
  brief:{speaker:'Артём',mood:'mentor',text:s.task,task:true}}
  function patch(x:Partial<Progress>){const all=stories.slice();all[i]={...p,...x};save(all)}

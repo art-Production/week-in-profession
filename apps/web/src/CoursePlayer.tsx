@@ -1,6 +1,7 @@
+import {apiRoot} from './apiRoot'
 import {Overview} from './Overview'
 import {Clock3,MonitorSmartphone} from 'lucide-react'
-import {Education} from './Education'
+import {GenericReport} from './GenericReport'
 import {economyCourse} from './economy'
 import {EconomyReport,EconomyAI,gap} from './EconomyReport'
 import {useStageLimits,type Result} from './useStageLimits'
@@ -16,7 +17,7 @@ import {ArrowRight,ArrowLeft,BookOpen} from 'lucide-react'
 import type {Answer,Published,PublicStage} from './course'
 import './studio.css'
 export async function api<T>(params:object,key=''):Promise<T>{
- const res=await fetch('/api/ai/studio',{method:'POST',headers:{'Content-Type':'application/json','X-Week':'1','X-Studio-Key':key,'X-Week-File':'content' in params?'1':'0'},body:JSON.stringify(params)})
+ const res=await fetch(apiRoot+'studio',{method:'POST',headers:{'Content-Type':'application/json','X-Week':'1','X-Studio-Key':key,'X-Week-File':'content' in params?'1':'0'},body:JSON.stringify(params)})
  const value=await res.json()
  if(!res.ok)throw Error(value.error||'Ошибка сервера')
  return value
@@ -102,12 +103,12 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
  const exit=ticket&&<a href="#history" className="crumb"><ArrowLeft size={16}/>Мои пробы</a>
  function work(j:number){
   const x=p.answers[j]
-  return <details key={j}><summary>{course.steps[j].artifact}{p.reviews[j]?.closed?' · по разбору':''}</summary>{course.steps[j].tool==='sheet'?<dl>{course.steps[j].cells?.map((cell,k)=><div key={k}><dt>{cell.label}</dt><dd>{unpack(x?.value)[k]}</dd></div>)}</dl>:<p>{x?.value} {course.steps[j].tool==='number'&&course.steps[j].unit}</p>}{x?.note&&<p>{x.note}</p>}<Prose>{p.reviews[j]?.why}</Prose></details>
+  return <details key={j}><summary>{course.steps[j].artifact}{p.reviews[j]?.closed?' · по разбору':''}</summary><Prose>{course.steps[j].task}</Prose>{course.steps[j].tool==='sheet'?<dl>{course.steps[j].cells?.map((cell,k)=><div key={k}><dt>{cell.label}</dt><dd>{unpack(x?.value)[k]}</dd></div>)}</dl>:<p>{x?.value} {course.steps[j].tool==='number'&&course.steps[j].unit}</p>}{x?.note&&<p>{x.note}</p>}<Prose>{p.reviews[j]?.why}</Prose></details>
  }
  const economy=economyCourse(course)
  async function download(){
   wait(true);warn('')
-  try{await (await import('./portfolio')).economyPortfolio(p.name,course,p.answers.map(x=>unpack(x.value)),p.reviews.map(x=>x.why),p.reviews.map(x=>x.ok))}
+  try{const pdf=await import('./portfolio');if(!economy)await pdf.genericPortfolio(course,p);else await pdf.economyPortfolio(p.name,course,p.answers.map(x=>unpack(x.value)),p.reviews.map(x=>x.why),p.reviews.map(x=>x.ok))}
   catch{warn('Не удалось собрать PDF. Можно распечатать работы.')}finally{wait(false)}
  }
  if(!s)return <section className="explore panel courseEnd">{exit}<h1>{ticket==='demo-analysis'?'Демо завершено':'Смена завершена'}</h1><h3>{p.name} · {course.name}</h3>
@@ -117,9 +118,9 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
  {!!p.retries?.length&&<p>После исправления получилось {p.retries.map(j=>course.steps[j].title.toLowerCase()).join(', ')}.</p>}
  </>}
  <h3>Твои работы</h3>{course.steps.map((_,j)=>work(j))}
- {economy?<EconomyReport {...{p,ticket,save}}/>:<><h3>{course.final}</h3><textarea value={p.interest} aria-label="Итоговая рефлексия" maxLength={400} onChange={e=>save({interest:e.target.value})}/>{ticket==='demo-analysis'&&<Education role="analysis"/>}</>}
- {ticket&&economy&&p.reviews.some(x=>x.ok)&&<p>В PDF попадут имя с пропуска и только самостоятельные работы. Ответы рефлексии в PDF не попадут.</p>}
- <div className="chips">{finish?<Button onClick={()=>finish(p.answers)}>Зафиксировать прогон</Button>:<>{ticket&&<>{p.reviews.some(x=>x.ok)&&<Share ticket={ticket}/>}<Certificate id={ticket}/></>}{economy&&p.reviews.some(x=>x.ok)&&<Button disabled={busy} onClick={download}>Скачать портфолио · PDF</Button>}<Button tone="quiet" onClick={()=>window.print()}>Распечатать работы</Button><a onClick={()=>ticket&&nextStep(ticket)} href="#roles">К профессиям</a></>}</div>{error}</section>
+ <div className="privateReflection">{economy?<EconomyReport {...{p,ticket,save}}/>:ticket?<GenericReport {...{course,p,save}}/>:<h3>{course.final}</h3>}</div>
+ {ticket&&p.reviews.some(x=>x.ok)&&<p className="exportNotice">В PDF попадут имя с пропуска и только самостоятельные работы. Ответы рефлексии в PDF не попадут.</p>}
+ <div className="chips">{finish?<Button onClick={()=>finish(p.answers)}>Зафиксировать прогон</Button>:<>{ticket&&<>{p.reviews.some(x=>x.ok)&&<Share ticket={ticket}/>}<Certificate id={ticket}/></>}{p.reviews.some(x=>x.ok)&&<Button disabled={busy} onClick={download}>Скачать портфолио · PDF</Button>}<Button tone="quiet" onClick={()=>window.print()}>Распечатать работы</Button><a onClick={()=>ticket&&nextStep(ticket)} href="#roles">К профессиям</a></>}</div>{error}</section>
  return <CourseRoom key={i} {...{course,ticket,i,scene}} name={p.name} grade={p.grade} stories={p.stories||[]} save={stories=>save({stories})} show={v=>{show(v);save({working:!v})}}>
  <div className="split"><section className="panel"><h2>{s.title}</h2>
  {!(review?.closed||review?.ok)&&<div className="stageLimits"><b>{cfg.level==='advanced'?'Повышенная сложность':'Базовая сложность'}</b>
@@ -128,7 +129,7 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
  {limits.error?<><span role="alert">{limits.error}</span><Button onClick={limits.retry}>Повторить</Button></>:limits.blocked&&<span>Проверяем время…</span>}</div>}
  <Prose>{s.lesson}</Prose><h3>{s.task}</h3>
  <fieldset disabled={busy||!!review||limits.blocked}>{sheet?<Sheet s={s} value={a.value} marks={review?.marks} onChange={value=>answer({value})}/>:s.tool==='number'?<label>Ответ, {s.unit}<input inputMode="decimal" maxLength={16} value={a.value} onChange={e=>answer({value:e.target.value})}/></label>:s.options.map((o,j)=><button type="button" className="option" key={j} aria-pressed={a.value===o} onClick={()=>answer({value:o})}>{o}</button>)}
- {s.tool==='memo'&&<label>Обоснование · для самопроверки<textarea rows={3} maxLength={500} value={a.note} onChange={e=>answer({note:e.target.value})}/></label>}</fieldset>
+ {s.tool==='memo'&&<label>Обоснование (обязательно)<small>Объясни свой выбор, чтобы отправить решение. Сервис проверит выбранный вариант, а текст ты сравнишь с разбором.</small><textarea required rows={3} maxLength={500} value={a.note} onChange={e=>answer({note:e.target.value})}/></label>}</fieldset>
  {review?<div className="reply" role="status"><b>{review.ok?'Решение принято':review.closed==='time'?'Время вышло':review.closed?'Проверки закончились':'Попробуй ещё раз'}</b><p>{review.ok||review.closed?review.why:review.effect}</p>
  {ticket&&economy&&<EconomyAI ticket={ticket} step={i} kind="review"/>}
  {review.ok&&sheet&&<Quiz items={review.quiz||[]} title={s.pulse} pulse={p.pulses?.[i]||{}} onChange={pulse=>{const pulses=p.pulses?.slice()||[];pulses[i]=pulse;save({pulses})}}/>}

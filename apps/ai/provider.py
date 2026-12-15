@@ -68,6 +68,8 @@ def call(key,ctx,deadline):
         import copy
         schema=copy.deepcopy(body['response_format']['schema'])
         schema['properties']['sourceRefs']['items']['enum']=list(ctx['facts'])
+        if key=='G16':
+            schema['properties']['kind']['enum']=[{'form':'choice','memo':'memo','table':'number'}[ctx['tool']]]
         if key=='G05' and ctx['facts'].get('output'):
             schema['properties']['artifact']['enum']=[ctx['facts']['output']]
         body['response_format']['schema']=schema

@@ -1,3 +1,4 @@
+import {generatedTask,deliveryTimes} from '../apps/ai/studio.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createServer} from 'node:http'
@@ -7,6 +8,7 @@ import {template} from '../apps/ai/templates.mjs'
 async function stand(t,dev=true){
  const api=gateway({file:':memory:',dev,enabled:true,adapter:{stop(){},async run({key,ctx}){
   if(key==='G15')return {value:{value:'Замени 600 на 360.'}}
+  if(key==='G16')return {value:{kind:'choice',intro:'Вводная',line:'Сообщение',task:'Действие',material:'Условия',solution:'А',alternative:'Б',unit:'',hint:'Шаг',why:'Разбор',effect:'Итог'}}
   if(key==='G05')return {value:{intro:'Вводная',line:'Сообщение',task:'Действие'}}
   if(key==='G03')return {value:{steps:Array.from({length:6},(_,n)=>({action:'Этап '+n,output:'Форма',tool:'form'})),final:'Что запомнилось?'}}
  }}})
@@ -64,6 +66,7 @@ test('Шаблон С1 доступен только в редакторе. Пр
  const {patch,token}=await call('generate',{...state,mode:'week'})
  assert.equal(patch.steps.length,6)
  assert.equal(patch.steps[3].line,'Сообщение')
+ assert.ok(patch.steps.every(s=>s.material&&s.hint&&s.why&&s.effect&&s.options.includes(s.answer)))
  assert.deepEqual((await call('get',state)).data,data)
  const saved=await call('save',{...state,data:{...data,...patch},token})
  assert.equal(saved.log[0].detail.mode,'week')
@@ -113,4 +116,26 @@ test('Условия сохраняются в версии, неверные н
  const r=await call('answer',{ticket,index:2,answer:{value:'0',note:''},request:'a'.repeat(36),expected:0})
  assert.equal(r.closed,'attempts')
  assert.equal((await call('begin',{ticket,index:2})).closed,'attempts')
+})
+
+test('Л-17 · составной тариф, условия расчёта и варианты решения',()=>{
+ const material='2000 рублей плюс 30 рублей за километр, путь 60 км'
+ const task={material,kind:'number',solution:'2000 + 30 * 60',unit:'руб.',task:'Рассчитайте стоимость',line:'Проверьте смету',intro:'Посчитаем',hint:'Сначала найди переменную часть',why:'Добавляем фиксированную часть',effect:'Смета будет неточной'}
+ const draft=generatedTask(task,4,material)
+ assert.equal(draft.answer,'3800')
+ assert.equal(draft.task,'Рассчитай стоимость')
+ assert.equal(draft.line,'Проверь смету')
+ for(const solution of ['30/0','30*90','30+','30*60;','30*60*Infinity']){
+  assert.throws(()=>generatedTask({...task,solution},4,material+' 0'))
+ }
+ assert.throws(()=>generatedTask({...task,material:'30 руб.'},4,material))
+ assert.throws(()=>generatedTask({...task,kind:'choice',solution:'А',alternative:'а'},4,material))
+})
+
+test('Л-17 · прибытие и задержка появляются только на нужном этапе',()=>{
+ const source='Приём с 10:00 до 11:00. Машина выезжает в 09:00, едет 90 минут. Задержка на 45 минут.'
+ assert.equal(deliveryTimes(source,'Масса'),'')
+ assert.equal(deliveryTimes(source,'Время прибытия'),'Расчёт для проверки. Прибытие 10:30.')
+ assert.match(deliveryTimes(source,'Задержка'),/11:15.*15\./)
+ assert.equal(deliveryTimes(source+source,'Задержка'),'')
 })

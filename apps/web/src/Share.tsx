@@ -1,3 +1,4 @@
+import {apiRoot} from './apiRoot'
 import {useEffect,useState} from 'react'
 import {Button,Modal} from '@week/ui'
 import {Share2,CheckCircle2,Copy} from 'lucide-react'
@@ -16,7 +17,7 @@ export function Shared({token}:{token:string}){
  const [data,set]=useState<Snapshot>(),[error,warn]=useState('')
  useEffect(()=>{
  const c=new AbortController()
- fetch('/api/ai/view',{method:'POST',credentials:'omit',signal:c.signal,headers:{'X-Week':'1','Content-Type':'application/json'},body:JSON.stringify({token})}).then(async r=>{
+ fetch(apiRoot+'view',{method:'POST',credentials:apiRoot.startsWith('/expert/')?'same-origin':'omit',signal:c.signal,headers:{'X-Week':'1','Content-Type':'application/json'},body:JSON.stringify({token})}).then(async r=>{
  if(r.ok)set(await r.json())
  else warn(r.status===404?'Ссылка отозвана, истекла или указана неверно.':'Не удалось открыть результат.')
  }).catch(()=>{if(!c.signal.aborted)warn('Проверь подключение и обнови страницу.')})

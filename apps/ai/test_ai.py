@@ -1,7 +1,7 @@
 import os,json,time,copy
 import runtime,provider,author
 from runtime import LIB
-assert runtime.tests()['templates']==47
+assert runtime.tests()['templates']==48
 os.environ['GIGACHAT_CREDENTIALS']='test-only'
 calls=[]
 def fake(url,data,headers,deadline):

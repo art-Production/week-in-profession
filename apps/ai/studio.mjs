@@ -75,7 +75,7 @@ export function studio(db,adapter,enabled,dev=false){
  const release=(id,v)=>JSON.parse(db.prepare('SELECT data FROM releases WHERE id=? AND v=?').get(id,v)?.data||'null')
  const checkStage=stageRules(db)
  const pending=new Set()
- async function generate(c,op,index,budget){
+ async function generate(c,op,index,budget,full=false){
   requireThat(enabled,'Ключ GigaChat не настроен')
   requireThat(c.name.trim()&&c.source.trim()&&c.brief.trim(),'Заполни профессию, описание и источник')
   requireThat(!/@|https?:|(?:\d[ ()+-]*){10}/i.test(c.source+c.brief+c.name),'Удали контакты и ссылки перед отправкой')
@@ -117,6 +117,26 @@ export function studio(db,adapter,enabled,dev=false){
    requireThat(op==='scene')
    const sceneFacts={order:c.brief,role:c.name,action:s.title,output:s.artifact,material:s.material||c.source}
    requireThat(!economy||index>=4||!Object.values(sceneFacts).some(x=>x.includes('360')),'Новый объём доступен только с пятого этапа')
+   if(!economy&&(full||(!s.answer&&!s.task&&s.tool!=='sheet'))){
+    const previous=c.steps.slice(0,index).filter(t=>t.tool==='number'&&t.answer).map(t=>t.title+' '+t.answer+' '+t.unit)
+    const source=[c.source,...previous].join('\n')
+    sceneFacts.material=source
+    const section=c.source.match(new RegExp('(?:^|\\s)Этап\\s+'+(index+1)+'[.:)]\\s*(.*?)(?=\\s+Этап\\s+\\d+[.:)]|$)','is'))?.[1]
+    if(section)sceneFacts.focus=section
+    const timing=deliveryTimes(c.source,section||s.title)
+    if(timing)sceneFacts.timing=timing
+    const action=section||s.title
+    const calc=!/время|опоздани|прибыт|опозда|обосну|сообщи|записк/i.test(action)&&/счита|счёт|вычисл|подсчит|найди (?:число|сумму|массу|стоимость|необходимое число)/i.test(action)
+    const tool=calc?'table':s.tool==='memo'||/обосну|записк|сообщи/i.test(action)?'memo':'form'
+    const r=await call('G16',{facts:sceneFacts,step:'Э'+(index+1),tool})
+    const draft=generatedTask(r,index,source)
+    if(section&&section.length<650&&!draft.material.includes(section)){
+     const facts=section.split(/(?<=[.!?])\s+/).filter(t=>!/^([А-Яа-яё]+и|рассчитай|выбери|проверь|определи|сообщи|найди)\s/i.test(t))
+     const missing=facts.filter(t=>t.match(/\d+/g)?.some(n=>!draft.material.match(/\d+/g)?.includes(n)))
+     if(missing.length&&draft.material.length+section.length<1999)draft.material=missing.join(' ')+'\n'+draft.material
+    }
+    return draft
+   }
    const r=await call('G05',{facts:sceneFacts,step:'Э'+(index+1),tool:s.tool==='number'?'table':s.tool==='memo'?'memo':'form'})
    return {line:r.line,lesson:r.intro,task:r.task}
   }finally{pending.clear()}
@@ -171,14 +191,14 @@ export function studio(db,adapter,enabled,dev=false){
     const plan=await generate(x.data,'plan',0,budget)
     const base=template('economy')
     const preset=x.data.name===base.name&&x.data.source===base.source
-    const temp={...x.data,steps:plan.steps.map((s,i)=>preset?{...base.steps[i],line:'',lesson:''}:{...blank(),material:x.data.steps[i]?.material||'',...s})}
+    const temp={...x.data,steps:plan.steps.map((s,i)=>preset?{...base.steps[i],line:'',lesson:''}:{...blank(),...s})}
     for(const [j,stage] of temp.steps.entries()){
      try{
-      const scene=await generate(temp,'scene',j,budget)
+      const scene=await generate(temp,'scene',j,budget,true)
       if(preset){
        stage.line=scene.line;stage.lesson=scene.lesson
       }else Object.assign(stage,scene)
-     }catch{break}
+     }catch(e){stage.generationError=e.status?e.message:"Не удалось подготовить задание"}
     }
     patch={final:plan.final,steps:temp.steps,plan,preset}
    }else patch=await generate(x.data,b.mode,index,budget)
@@ -229,4 +249,55 @@ export function studio(db,adapter,enabled,dev=false){
    send(await run(req,JSON.parse(Buffer.concat(chunks).toString())))
   }catch(e){fail(e.status?e.message:'Проверь формат и заполнение полей',e.status||400)}
  }
+}
+export function generatedTask(r,index,source){
+ const {kind:tool,unit,task,line,intro:lesson,material,hint,why,effect}=r
+ requireThat(['choice','memo','number'].includes(tool)&&[task,line,lesson,material,hint,why,effect,r.solution].every(x=>x?.trim()),'Неполное задание')
+ let answer=r.solution.trim(),options=['',''],explanation=why
+ if(tool==='number'){
+  const formula=answer.replaceAll(',','.').replace(/[×х]/g,'*').replace('÷','/').replace('−','-')
+  requireThat(/^\d+(?:\.\d+)?(?:\s*[-+*/]\s*\d+(?:\.\d+)?){1,5}$/.test(formula)&&unit?.trim(),'Проверь формулу и единицы')
+  const operands=formula.split(/[-+*/]/).map(Number)
+  for(const body of [source,material]){
+   const nums=Array.from(body.replaceAll(',','.').matchAll(/\d+(?:\.\d+)?/g),x=>Number(x[0]))
+   requireThat(operands.every(n=>nums.includes(n)),'Для расчёта не хватает данных в материале')
+  }
+  // Accumulate products before addition, never execute model text.
+  let sum=0,term=operands[0]
+  for(const [j,op] of formula.match(/[-+*/]/g).entries()){
+   const next=operands[j+1]
+   if(op==='*')term*=next
+   else if(op==='/')term/=next
+   else {sum+=term;term=op==='+'?next:-next}
+  }
+  const value=sum+term
+  requireThat(Number.isFinite(value)&&Math.abs(value)<1e10&&Math.abs(Number(value.toFixed(4))-value)<1e-8,'Уточни точность расчёта')
+  answer=String(Number(value.toFixed(4)))
+  explanation=why+' '+formula+' = '+answer+' '+unit
+ }else{
+  const other=r.alternative?.trim()
+  requireThat(other&&other.toLowerCase()!==answer.toLowerCase()&&Math.max(other.length,answer.length)<=350,'Нужны два разных варианта')
+  options=index%2?[other,answer]:[answer,other]
+ }
+ const informal=t=>t.replace(/(?<![а-яё])((?:определ|вычисл|сравн|уточн|проверь|покаж|укаж|найд|выбер|заполн|объясн|оцен|реш|напиш|рассчита|посчита|провед|состав|посмотр)(?:и|й|ь)?|проверь)те(?![а-яё])/gi,'$1')
+ requireThat([task,line,lesson,material,hint,explanation,effect,unit||''].every(t=>t.length<=2000),'Сократи материалы этапа')
+ return {tool,unit:tool==='number'?unit:'',task:informal(task),line:informal(line),lesson:informal(lesson),material,hint,why:explanation,effect,answer,options}
+}
+
+// Only derive a single same-day route with an explicit arrival window.
+export function deliveryTimes(source,action){
+ if(!/задерж|опоздан|окн[оуеа]|время|прибыт/i.test(action))return ''
+ const routes=[...source.matchAll(/выезжает в (\d\d?):(\d\d)[, ]+едет (\d+) минут/gi)]
+ const windows=[...source.matchAll(/с (\d\d?):(\d\d) до (\d\d?):(\d\d)/gi)]
+ const delays=[...source.matchAll(/задержка на (\d+) минут/gi)]
+ if(routes.length!==1||windows.length!==1||delays.length>1)return ''
+ const [,h,m,d]=routes[0], [,ah,am,bh,bm]=windows[0]
+ if([h,ah,bh].some(x=>Number(x)>23)||[m,am,bm].some(x=>Number(x)>59))return ''
+ const start=Number(h)*60+Number(m),end=Number(bh)*60+Number(bm)
+ const arrival=start+Number(d),late=arrival+Number(delays[0]?.[1]||0)
+ if(late>=1440||end<=Number(ah)*60+Number(am))return ''
+ const time=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+ let result='Расчёт для проверки. Прибытие '+time(arrival)+'.'
+ if(delays.length&&/задерж|опоздан/i.test(action))result+=' С задержкой '+time(late)+'. Опоздание относительно конца окна в минутах — '+Math.max(0,late-end)+'.'
+ return result
 }

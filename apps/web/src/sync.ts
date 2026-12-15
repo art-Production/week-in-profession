@@ -1,3 +1,4 @@
+import {apiRoot} from './apiRoot'
 import type {Attempt} from './catalog'
 type Data={survey?:unknown;engineering:Attempt[];courses:ReturnType<typeof import('./CoursePlayer').sessions>;saved:number[]}
 export type Award={ticket:string;serial:string;issued:number;person:string;role:string}
@@ -15,7 +16,7 @@ function put(d:Data){
 }
 function notify(text:string){status=text;window.dispatchEvent(new Event('week-sync'))}
 export async function call<T=Account>(op:string,body:object={}){
- const r=await fetch('/api/ai/account',{keepalive:op==='save'&&JSON.stringify(body).length<24000,method:'POST',headers:{'X-Week':'1','Content-Type':'application/json'},body:JSON.stringify({op,uid:account?.uid,...body})})
+ const r=await fetch(apiRoot+'account',{keepalive:op==='save'&&JSON.stringify(body).length<24000,method:'POST',headers:{'X-Week':'1','Content-Type':'application/json'},body:JSON.stringify({op,uid:account?.uid,...body})})
  const v=await r.json()
  if(!r.ok)throw Error(v.error)
  return v as T
@@ -48,7 +49,7 @@ export async function flush():Promise<void>{
 }
 export async function boot(){
  try{
- await fetch('/api/ai/status',{headers:{'X-Week':'1'}})
+ await fetch(apiRoot+'status',{headers:{'X-Week':'1'}})
  const a=await call('load'),old=localStorage.getItem('week.owner')
  if(!old||old===a.uid&&localStorage.getItem('week.dirty')){
  account=a;localStorage.setItem('week.owner',a.uid)

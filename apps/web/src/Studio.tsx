@@ -1,3 +1,4 @@
+import {expertMode as expert} from './apiRoot'
 import {createPortal} from 'react-dom'
 import {CourseSettings} from './CourseSettings'
 import {Statistics} from './Statistics'
@@ -70,7 +71,7 @@ export function Studio(){
  }
  function changeRole(r:Role){
   if(dirty||busy)return
-  switchRole(r);token('');warn('');confirmCheck(false);offer(undefined);agree(false)
+  switchRole(r);if(!expert)token('');warn('');confirmCheck(false);offer(undefined);agree(false)
  }
  function update(x:Partial<Stage>){set({...draft,steps:draft.steps.map((s,i)=>i===index?{...s,...x}:s)})}
  function field(k:string,multi=true){
@@ -97,15 +98,17 @@ export function Studio(){
  }
  const [menu,mount]=useState<HTMLElement|null>(null)
  useEffect(()=>{mount(document.getElementById('studioMenu'))},[])
+
  const toolbar=<>
+ {expert&&<p className="reply">Демо для экспертов · общий учебный каталог. Переключай роли в верхнем меню без дополнительных ключей. Используй вымышленные данные. Публикации видны только на этом стенде.</p>}
  {doc&&<button className="crumb" onClick={library} disabled={!!busy}><ArrowLeft size={18}/>Мои стажировки</button>}
  {menu&&createPortal(<div className="studioAccess">
  <label>Роль<select aria-label="Роль в конструкторе" value={role} disabled={dirty||!!busy||preview!==null} onChange={e=>changeRole(e.target.value as Role)}>{Object.entries(roles).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
- <details><summary>Доступ к конструктору</summary><div>
+ {!expert&&<details><summary>Доступ к конструктору</summary><div>
  <b>Права участников</b><p>Автор создаёт и редактирует стажировку. Проверяющий сверяет её с источниками. Издатель открывает проверенную версию в каталоге.</p>
  <p>При локальной разработке без настроенных ключей можно переключать роли. На сервере для каждой роли нужен свой ключ.</p>
  <label>Ключ роли<input type="password" autoComplete="off" aria-label="Ключ роли на сервере" value={key} onChange={e=>token(e.target.value)}/></label>
- <Button disabled={!!busy||dirty} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');if(doc)void operation('get',{id:doc.id});else void refresh()}}>Войти в конструктор</Button></div></details>
+ <Button disabled={!!busy||dirty} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');if(doc)void operation('get',{id:doc.id});else void refresh()}}>Войти в конструктор</Button></div></details>}
  </div>,menu)}</>
  const notice=<>{busy&&<p className="reply" role="status">{busy}…</p>}{error&&<p className="studioError" role="alert">{error}</p>}</>
  if(!doc)return <div className="explore studio">{toolbar}<Statistics key={role+key} role={role} secret={key}/>{notice}
@@ -145,7 +148,8 @@ export function Studio(){
  {budget&&<p role="status">{budget.enabled?'Доступно запросов — '+budget.remaining+'. Использовано с ключом автора — '+budget.used+' из '+budget.limit+'.':'Генерация отключена. Проверь подключение GigaChat.'}</p>}
  <small>План или одна правка — 1 запрос. Неделя — до 7 запросов. Остаток учитывает общий лимит сервиса. Обновление в 00:00 по Екатеринбургу.</small>
  {proposal?<><p>Предложение модели. Изменения вступят в силу после принятия и сохранения.</p>
- {proposal.patch.steps?<><p>Новый план заменит текущие этапы вместе с заданиями и ответами. {proposal.patch.preset?'Для экономиста сохранены проверяемые задачи и ответы исходного шаблона. GigaChat предлагает новые реплики и вводные.':'Для проверки заполни критерии вручную.'}</p>{proposal.patch.plan&&<details><summary>Предложенный план GigaChat</summary>{proposal.patch.plan.steps?.map((t,j)=><p key={j}>{j+1}. {t.title}</p>)}</details>}{proposal.patch.plan&&<p>Готово сцен · {proposal.patch.steps.filter(s=>s.line&&s.lesson).length} из 6. Недостающие можно создать по одной.</p>}{proposal.patch.steps.map((s,i)=><details key={i}><summary>{i+1}. {s.title}</summary><p>Было · {draft.steps[i]?.title||'—'}</p><p>{s.artifact} · {tools[s.tool]}</p><p>{s.line||'Сцена пока не создана'}</p><p>{s.lesson}</p><p>{s.task}</p></details>)}<p>{proposal.patch.final}</p></>:Object.entries(proposal.patch).map(([k,v])=><div key={k}><h3>{labels[k]}</h3><del>{String(step[k as keyof Stage])}</del><p>{k==='tool'?tools[v as keyof typeof tools]:Array.isArray(v)?v.join(' · '):String(v)}</p></div>)}
+ {proposal.patch.steps?<><p>Новый план заменит текущие этапы вместе с заданиями и ответами. {proposal.patch.preset?'Для экономиста сохранены проверяемые задачи и ответы исходного шаблона. GigaChat предлагает новые реплики и вводные.':'Проверь данные, инструменты и ответы. Если этап не заполнен, открой его после принятия плана и повтори генерацию сцены.'}</p>{proposal.patch.plan&&<details><summary>Предложенный план GigaChat</summary>{proposal.patch.plan.steps?.map((t,j)=><p key={j}>{j+1}. {t.title}</p>)}</details>}{proposal.patch.plan&&<p>Готово сцен · {proposal.patch.steps.filter(s=>s.line&&s.lesson).length} из 6. Недостающие можно создать по одной.</p>}{proposal.patch.steps.map((s,i)=><details key={i}><summary>{i+1}. {s.title}</summary><p>Было · {draft.steps[i]?.title||'—'}</p><p>{s.artifact} · {tools[s.tool]}</p><p>{s.line||'Сцена пока не создана'}</p><p>{s.lesson}</p><p>{s.material}</p><p>{s.task}</p>{s.answer?<><p>{s.options?.filter(Boolean).join(' / ')}</p><p>Ключ · {s.answer} {s.unit}</p><p>{s.why}</p><p>Подсказка · {s.hint}</p><p>{s.effect}</p></>:<p>{(s as Stage & {generationError?:string}).generationError||'Проверь и заполни задание'}</p>}</details>)}<p>{proposal.patch.final}</p></>:Object.entries(proposal.patch).map(([k,v])=><div key={k}><h3>{labels[k]}</h3><del>{String(step[k as keyof Stage])}</del><p>{k==='tool'?tools[v as keyof typeof tools]:Array.isArray(v)?v.join(' · '):String(v)}</p></div>)}
+  {proposal.patch.steps&&!proposal.patch.preset&&proposal.patch.plan&&<p role="status">Заданий с ключом · {proposal.patch.steps.filter(s=>s.answer).length} из {proposal.patch.steps.length}. Для незаполненных этапов после сохранения выбери «Предложить сцену». Повторная генерация всей недели заменит и готовые задания.</p>}
  <div className="chips"><Button onClick={apply}>Принять в черновик</Button><Button tone="white" onClick={()=>offer(undefined)}>Отклонить</Button></div></>:
  <><label className="consent"><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/>Разрешаю отправить учебные материалы без личных данных</label>
  {dirty?<small>Сначала сохрани правки.</small>:<div className="chips">{(step?[['scene','Предложить сцену'],['shorten','Сократить реплику'],['hints','Подсказка'],['question','Вопрос с вариантами']]:[['week','Сгенерировать неделю'],['plan','Только план']]).map(([m,t])=><Button key={m} disabled={!consent||!!busy||!budget?.enabled||budget.remaining<(m==='week'?7:1)} onClick={()=>generate(m)}>{t}</Button>)}</div>}</>}

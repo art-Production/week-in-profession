@@ -5,7 +5,7 @@ import {reference,runRule,ruleFor,trial,type Lab} from './engine'
 import type {Attempt} from './catalog'
 import {report} from './results'
 
-async function documentFor(role:string){
+async function documentFor(role:string,generic=false){
  const pdf=new jsPDF({unit:'pt',format:'a4',compress:true,putOnlyUsedFonts:true})
  async function font(url:string,name:string){
   const res=await fetch(url)
@@ -23,7 +23,7 @@ async function documentFor(role:string){
  function page(title:string){
   if(y)pdf.addPage()
   pdf.setFillColor(ink).rect(0,0,596,124,'F')
-  pdf.setTextColor('#D0F652').setFont('body').setFontSize(11).text('НЕДЕЛЯ В ПРОФЕССИИ     /     ЗАВОД НАПИТКОВ     /     ПАРТИЯ № 24',40,40)
+  pdf.setTextColor('#D0F652').setFont('body').setFontSize(11).text(generic?'НЕДЕЛЯ В ПРОФЕССИИ     /     ПОРТФОЛИО': 'НЕДЕЛЯ В ПРОФЕССИИ     /     ЗАВОД НАПИТКОВ     /     ПАРТИЯ № 24',40,40)
   pdf.setFont('title').setFontSize(24).setTextColor('#ffffff').text(title,40,87)
   pdf.setTextColor(purple).setFont('body').setFontSize(10).text(''+role+'    /    Учебная работа',40,810)
   pdf.text(String(pdf.getNumberOfPages()).padStart(2,'0'),552,810,{align:'right'})
@@ -143,4 +143,29 @@ export async function certificate(a:import('./sync').Award){
  center('№ '+a.serial,730,12)
  center('Не подтверждает профессиональную квалификацию',772,10)
  pdf.save('certificate-'+a.serial.slice(0,8)+'.pdf')
+}
+
+export async function genericPortfolio(course:import('./course').Published,p:import('./CoursePlayer').Progress){
+ const {unpack}=await import('./Worksheet')
+ const {pdf,page,text}=await documentFor(course.name.slice(0,48),true)
+ page('Мои работы')
+ text(p.name,true)
+ text(course.name+' · версия '+course.version,true)
+ text(course.brief)
+ text('Самостоятельные работы · '+p.reviews.filter(r=>r.ok).length+' из '+course.steps.length)
+ course.steps.forEach((s,j)=>{
+  const a=p.answers[j],r=p.reviews[j]
+  if(!a||!r?.ok||r.closed)return
+  page('Этап '+(j+1))
+  text(s.title,true)
+  text(s.material)
+  text(s.task)
+  text(s.artifact,true)
+  if(s.tool==='sheet')s.cells?.forEach((cell,k)=>text(cell.label+' — '+unpack(a.value)[k]))
+  else text(a.value+(s.tool==='number'?' '+s.unit:''))
+  if(a.note)text(a.note)
+  text('Разбор',true)
+  text(r.why)
+ })
+ pdf.save('portfolio-v'+course.version+'.pdf')
 }

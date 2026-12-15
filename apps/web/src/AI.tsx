@@ -1,3 +1,4 @@
+import {apiRoot} from './apiRoot'
 import {flush} from './sync'
 import {useEffect,useRef,useState} from 'react'
 import {Button,Prose} from '@week/ui'
@@ -8,7 +9,7 @@ type Kind='quiz'|'study'|'chat'|'review'|'summary'|'recommend'
 const headers={'X-Week':'1','Content-Type':'application/json'}
 let status:Promise<{enabled:boolean;remaining:number}>|undefined
 function check(){
- if(!status)status=fetch('/api/ai/status',{headers}).then(r=>r.json()).finally(()=>{status=undefined})
+ if(!status)status=fetch(apiRoot+'status',{headers}).then(r=>r.json()).finally(()=>{status=undefined})
  return status
 }
 function pack(w:Work,n:number){
@@ -42,7 +43,7 @@ export function useAI(){
      if(n===5&&kind!=='review')x.values.note='Текст скрыт'
      return x
     }),answers:kind==='recommend'?a.final?.answers:undefined}
-   const r=await fetch('/api/ai/ask',{headers,method:'POST',signal:controller.signal,body:JSON.stringify(body)})
+   const r=await fetch(apiRoot+'ask',{headers,method:'POST',signal:controller.signal,body:JSON.stringify(body)})
    const data=await r.json()
    if(!r.ok||!data.text)throw Error(data.error)
    if(!controller.signal.aborted){count(data.remaining);receive(data.text)}

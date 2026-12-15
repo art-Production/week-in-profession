@@ -56,3 +56,13 @@
 @media(max-width:850px){.storyCard .salesMail{display:none}.courseRun .worksheet label{grid-template-columns:1fr}.courseRun .split:has(.worksheet) aside{order:-1}.courseRun .panel fieldset input{width:100%}}
 
 body:has(.courseRun.stage-view) #root > :is(header,footer){display:none}
+
+.courseRun label small{display:block;font-weight:400;line-height:1.55}
+.privateReflection{margin-block:24px}
+.privateReflection select{width:100%;margin:8px 0 16px}
+@media print{
+ .courseEnd .privateReflection,.courseEnd .exportNotice,.courseEnd button,.courseEnd a{display:none!important}
+ .courseEnd details{break-inside:avoid;overflow-wrap:anywhere}
+ .courseEnd :is(summary,h3){break-after:avoid}
+ .courseEnd summary{list-style:none}
+}

@@ -2,6 +2,22 @@
 import json,re,copy,unicodedata
 from pathlib import Path
 LIB=json.loads(Path(__file__).with_name('library.json').read_text(encoding='utf8'))
+# Complete author draft. G05 remains a text-only edit of an existing task.
+def draft_template(base):
+ import copy
+ p=copy.deepcopy(base)
+ p.update(id='G16',title='Задание с проверкой',maxTokens=1600,
+          userTemplate=base['userTemplate'])
+ schema=p['outputSchema']
+ for k in ['material','kind','solution','alternative','unit','why','effect','hint']:
+  schema['properties'][k]={'type':'string'}
+  schema['required'].append(k)
+  p['expected'][k]='пример'
+ schema['properties']['kind']['enum']=['choice','memo','number']
+ p['expected']['kind']='choice'
+ return p
+LIB['G16']=draft_template(LIB['G05'])
+
 def require(ok,reason):
  if not ok: raise ValueError(reason)
 def validate(s,v,path='$'):
