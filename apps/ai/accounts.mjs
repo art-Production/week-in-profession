@@ -38,7 +38,7 @@ export function accounts(db,dev){
  const result=JSON.parse(get('select reply from stage_runs where ticket=? and step=?',id,i)?.reply||'null')
  if(!result?.ok||result.accepted.value!==t.state.answers[i]?.value)return false
  }
- try{return assess(s,t.state.answers[i]).ok}catch{return false}
+ try{return assess(s,t.state.answers[i],true).ok}catch{return false}
  }))issue(id,t.state.name,c.name)
  }
  }

@@ -6,7 +6,7 @@ import {EditorFields} from './Worksheet'
 import {useEffect,useState} from 'react'
 import {Button,Prose} from '@week/ui'
 import {ArrowLeft,CheckCircle2,ChevronDown,ChevronUp,Copy,FilePlus2,Play,Save,Sparkles,Trash2} from 'lucide-react'
-import {blank,issues,tools,type Course,type Stage} from './course'
+import {memoKey,studentText,blank,issues,tools,type Course,type Stage} from './course'
 import {api,Player} from './CoursePlayer'
 
 const roles={author:'Автор',reviewer:'Проверяющий',publisher:'Издатель'}
@@ -121,7 +121,7 @@ export function Studio(){
  if(preview!==null){
   const slice=preview<0?draft.steps:[draft.steps[preview]]
   return <div className="explore studio"><div className="studioBar"><Button tone="white" disabled={!!busy} onClick={()=>play(null)}><ArrowLeft/>В редактор</Button><b>Предпросмотр · без сохранения попытки</b></div>{notice}
-  <Player key={previewRun} restart={()=>restart(n=>n+1)} course={{...draft,id:doc.id,version:doc.rev,steps:slice}} check={(n,answer)=>send('previewAnswer',{index:preview<0?n:preview,answer})} finish={preview<0?answers=>operation('proof',{answers}):undefined}/></div>
+  <Player key={previewRun} restart={()=>restart(n=>n+1)} course={{...draft,id:doc.id,version:doc.rev,steps:slice.map((s,j)=>studentText({...s,responseUnit:memoKey(s)?.unit},preview<0?j:preview))}} check={(n,answer)=>send('previewAnswer',{index:preview<0?n:preview,answer})} finish={preview<0?answers=>operation('proof',{answers}):undefined}/></div>
  }
  return <div className="explore studio">{toolbar}
  <div className="page-title"><div><small>Редакция {doc.rev} · {dirty?'Есть изменения':'Сохранено'}{doc.live?' · В каталоге v'+doc.live:''}</small><h1>{draft.name||'Без названия'}</h1></div>

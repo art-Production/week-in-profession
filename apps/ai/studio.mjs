@@ -23,7 +23,7 @@ import {stageRules,authorBudget} from './limits.mjs'
 import {validSettings,defaults} from '../web/src/course.ts'
 import {statistics} from './insights.mjs'
 import demo from './analyst-demo.json' with {type:'json'}
-import {issues,assess,blank,tools} from '../web/src/course.ts'
+import {issues,assess,blank,tools,memoKey,studentText,familiar} from '../web/src/course.ts'
 function requireThat(ok,msg='Некорректные данные',status=400){
  if(!ok)throw Object.assign(Error(msg),{status})
 }
@@ -62,7 +62,11 @@ function card(id,version,c){
  return {id,version,name,area,activity,brief,route:c.steps.map(s=>s.title),settings:c.settings||defaults}
 }
 function lesson(id,v,c){
- return {...card(id,v,c),final:c.final,steps:c.steps.map(({answer,why,effect,quiz,cells,...visible})=>({...visible,cells:cells?.map(({label,choices})=>({label,choices}))}))}
+ return {...card(id,v,c),final:c.final,steps:c.steps.map((stage,index)=>{
+  const {answer,why,effect,quiz,cells,...visible}=stage
+  const key=memoKey(stage)
+  return studentText({...visible,...(key?{responseUnit:key.unit,options:[]}:{}),cells:cells?.map(({label,choices})=>({label,choices}))},index)
+ })}
 }
 export function studio(db,adapter,enabled,dev=false){
  db.exec(`CREATE TABLE IF NOT EXISTS courses(id TEXT PRIMARY KEY,doc TEXT NOT NULL);
@@ -281,7 +285,7 @@ export function generatedTask(r,index,source){
  }
  const informal=t=>t.replace(/(?<![а-яё])((?:определ|вычисл|сравн|уточн|проверь|покаж|укаж|найд|выбер|заполн|объясн|оцен|реш|напиш|рассчита|посчита|провед|состав|посмотр)(?:и|й|ь)?|проверь)те(?![а-яё])/gi,'$1')
  requireThat([task,line,lesson,material,hint,explanation,effect,unit||''].every(t=>t.length<=2000),'Сократи материалы этапа')
- return {tool,unit:tool==='number'?unit:'',task:informal(task),line:informal(line),lesson:informal(lesson),material,hint,why:explanation,effect,answer,options}
+ return {tool,unit:tool==='number'?unit:'',task:informal(task),line:informal(line),lesson:informal(lesson),material,hint:familiar(hint),why:familiar(explanation),effect:familiar(effect),answer,options}
 }
 
 // Only derive a single same-day route with an explicit arrival window.

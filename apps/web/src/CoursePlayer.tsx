@@ -5,7 +5,7 @@ import {GenericReport} from './GenericReport'
 import {economyCourse} from './economy'
 import {EconomyReport,EconomyAI,gap} from './EconomyReport'
 import {useStageLimits,type Result} from './useStageLimits'
-import {conditions,defaults,type Stage} from './course'
+import {windowFor,memoAdvice,conditions,defaults,type Stage} from './course'
 import {Share,nextStep} from './Share'
 import {Certificate} from './Profile'
 import {CourseRoom} from './CourseRoom'
@@ -99,11 +99,13 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
   try{receive(await limits.check(a,()=>check(i,a)))}catch(e){warn((e as Error).message)}finally{wait(false)}
  }
  const sheet=s?.tool==='sheet'
+ const interval=s&&windowFor(s)
+ const advice=s?.tool==='memo'?memoAdvice(s,a):''
  const complete=sheet?s.cells?.every((_,j)=>unpack(a.value)[j]?.trim()):!!a.value.trim()
  const exit=ticket&&<a href="#history" className="crumb"><ArrowLeft size={16}/>Мои пробы</a>
  function work(j:number){
   const x=p.answers[j]
-  return <details key={j}><summary>{course.steps[j].artifact}{p.reviews[j]?.closed?' · по разбору':''}</summary><Prose>{course.steps[j].task}</Prose>{course.steps[j].tool==='sheet'?<dl>{course.steps[j].cells?.map((cell,k)=><div key={k}><dt>{cell.label}</dt><dd>{unpack(x?.value)[k]}</dd></div>)}</dl>:<p>{x?.value} {course.steps[j].tool==='number'&&course.steps[j].unit}</p>}{x?.note&&<p>{x.note}</p>}<Prose>{p.reviews[j]?.why}</Prose></details>
+  return <details key={j}><summary>{course.steps[j].artifact}{p.reviews[j]?.closed?' · по разбору':''}</summary><b>Исходные данные</b><Prose>{course.steps[j].material.replaceAll(';',' · ')}</Prose><b>Задание</b><Prose>{course.steps[j].task}</Prose>{course.steps[j].tool==='sheet'?<dl>{course.steps[j].cells?.map((cell,k)=><div key={k}><dt>{cell.label}</dt><dd>{unpack(x?.value)[k]}</dd></div>)}</dl>:<p>{x?.value} {course.steps[j].tool==='number'?course.steps[j].unit:/^[\d.,]+$/.test(x?.value||'')?course.steps[j].responseUnit:''}</p>}{x?.note&&<p>{windowFor(course.steps[j])?'В пределах интервала — ':''}{x.note}</p>}<Prose>{p.reviews[j]?.why}</Prose></details>
  }
  const economy=economyCourse(course)
  async function download(){
@@ -118,7 +120,7 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
  {!!p.retries?.length&&<p>После исправления получилось {p.retries.map(j=>course.steps[j].title.toLowerCase()).join(', ')}.</p>}
  </>}
  <h3>Твои работы</h3>{course.steps.map((_,j)=>work(j))}
- <div className="privateReflection">{economy?<EconomyReport {...{p,ticket,save}}/>:ticket?<GenericReport {...{course,p,save}}/>:<h3>{course.final}</h3>}</div>
+ <div className="privateReflection">{economy?<EconomyReport {...{p,ticket,save}}/>:ticket?<GenericReport {...{course,p,save,ticket}}/>:<h3>{course.final}</h3>}</div>
  {ticket&&p.reviews.some(x=>x.ok)&&<p className="exportNotice">В PDF попадут имя с пропуска и только самостоятельные работы. Ответы рефлексии в PDF не попадут.</p>}
  <div className="chips">{finish?<Button onClick={()=>finish(p.answers)}>Зафиксировать прогон</Button>:<>{ticket&&<>{p.reviews.some(x=>x.ok)&&<Share ticket={ticket}/>}<Certificate id={ticket}/></>}{p.reviews.some(x=>x.ok)&&<Button disabled={busy} onClick={download}>Скачать портфолио · PDF</Button>}<Button tone="quiet" onClick={()=>window.print()}>Распечатать работы</Button><a onClick={()=>ticket&&nextStep(ticket)} href="#roles">К профессиям</a></>}</div>{error}</section>
  return <CourseRoom key={i} {...{course,ticket,i,scene}} name={p.name} grade={p.grade} stories={p.stories||[]} save={stories=>save({stories})} show={v=>{show(v);save({working:!v})}}>
@@ -128,15 +130,17 @@ export function Player({course,ticket,check,finish,restart}:{restart?:()=>void;c
  {limits.seconds!==null&&<strong className={limits.seconds<60?'late':''}>{limits.seconds===0&&cfg.mode==='practice'?'Время по плану вышло. Можно продолжать.':(cfg.mode==='practice'?'Ориентир ':'Осталось ')+Math.floor(limits.seconds/60)+':'+String(limits.seconds%60).padStart(2,'0')}</strong>}
  {limits.error?<><span role="alert">{limits.error}</span><Button onClick={limits.retry}>Повторить</Button></>:limits.blocked&&<span>Проверяем время…</span>}</div>}
  <Prose>{s.lesson}</Prose><h3>{s.task}</h3>
- <fieldset disabled={busy||!!review||limits.blocked}>{sheet?<Sheet s={s} value={a.value} marks={review?.marks} onChange={value=>answer({value})}/>:s.tool==='number'?<label>Ответ, {s.unit}<input inputMode="decimal" maxLength={16} value={a.value} onChange={e=>answer({value:e.target.value})}/></label>:s.options.map((o,j)=><button type="button" className="option" key={j} aria-pressed={a.value===o} onClick={()=>answer({value:o})}>{o}</button>)}
- {s.tool==='memo'&&<label>Обоснование (обязательно)<small>Объясни свой выбор, чтобы отправить решение. Сервис проверит выбранный вариант, а текст ты сравнишь с разбором.</small><textarea required rows={3} maxLength={500} value={a.note} onChange={e=>answer({note:e.target.value})}/></label>}</fieldset>
+ <fieldset disabled={busy||!!review||limits.blocked}>{sheet?<Sheet s={s} value={a.value} marks={review?.marks} onChange={value=>answer({value})}/>:s.tool==='number'||s.responseUnit?<label>Ответ, {s.responseUnit||s.unit}<input inputMode="decimal" maxLength={16} value={a.value} onChange={e=>answer({value:e.target.value})}/></label>:s.tool==='memo'&&!!advice&&!review?<p>Сначала напиши своё решение. Затем сравни его с вариантами.</p>:s.options.map((o,j)=><button type="button" className="option" key={j} aria-pressed={a.value===o} onClick={()=>answer({value:o})}>{o}</button>)}
+ {interval&&<label>Попадает ли выбранное время в интервал {interval.from}–{interval.to}?<select required value={a.note} onChange={e=>answer({note:e.target.value})}><option value="">Выбери ответ</option><option>Да</option><option>Нет</option></select></label>}
+ {s.tool==='memo'&&<label>Обоснование (обязательно)<small>Приведи факт из задания и объясни свой вывод. Проверяются связь с условиями и расчёт, если он предусмотрен. Формулировку сравни с разбором.</small><textarea required rows={3} maxLength={500} value={a.note} onChange={e=>answer({note:e.target.value})}/>{!review&&advice&&<small role="status">{advice}</small>}</label>}</fieldset>
  {review?<div className="reply" role="status"><b>{review.ok?'Решение принято':review.closed==='time'?'Время вышло':review.closed?'Проверки закончились':'Попробуй ещё раз'}</b><p>{review.ok||review.closed?review.why:review.effect}</p>
+ {ticket&&!economy&&s.tool==='memo'&&review.ok&&<EconomyAI memo ticket={ticket} step={i} kind="review"/>}
  {ticket&&economy&&<EconomyAI ticket={ticket} step={i} kind="review"/>}
  {review.ok&&sheet&&<Quiz items={review.quiz||[]} title={s.pulse} pulse={p.pulses?.[i]||{}} onChange={pulse=>{const pulses=p.pulses?.slice()||[];pulses[i]=pulse;save({pulses})}}/>}
  {ticket&&economy&&gap(p,i)&&<EconomyAI key={p.pulses?.[i]?.round||0} ticket={ticket} step={i} kind="quiz"/>}
  {review.closed&&<p>Этап отмечен как пройденный по разбору. Он не войдёт в самостоятельные работы.</p>}
  {review.closed&&!ticket?<Button onClick={restart}>Начать предпросмотр заново</Button>:review.ok||review.closed?<Button onClick={()=>{save({i:i+1,working:false});show(true);window.scrollTo(0,0)}}>{i+1===course.steps.length?'Завершить':'Следующий этап'}</Button>:<Button onClick={()=>save({reviews:p.reviews.slice(0,i),retries:[...new Set([...(p.retries||[]),i])]})}>Исправить</Button>}</div>:
- <Button onClick={submit} disabled={busy||limits.blocked||!complete||s.tool==='memo'&&!a.note.trim()}>{s.tool==='interview'?'Задать вопрос':'Проверить решение'}</Button>}{error&&<p role="alert">{error}</p>}</section>
+ <Button onClick={submit} disabled={busy||limits.blocked||!complete||!!advice||!!interval&&!a.note}>{s.tool==='interview'?'Задать вопрос':'Проверить решение'}</Button>}{error&&<p role="alert">{error}</p>}</section>
  <aside className="panel"><h3 className="inlineHeading"><BookOpen/>{sheet?'Материалы смены':'Материалы'}</h3>{sheet?<SheetNotes s={s}/>:<Prose>{s.material}</Prose>}<details key={i} open={cfg.level==='basic'}><summary>Подсказка</summary><Prose>{s.hint}</Prose></details>{p.answers.slice(0,i).map((_,j)=>work(j))}<Button tone="quiet" onClick={()=>{show(true);save({working:false})}}>К разговору</Button></aside></div>
  </CourseRoom>
 }

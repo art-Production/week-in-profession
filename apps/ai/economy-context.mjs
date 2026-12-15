@@ -1,3 +1,4 @@
+import {safe} from './context.mjs'
 import {assess} from '../web/src/course.ts'
 import {economyCourse,practices,reflection,advice,completeReflection} from '../web/src/economy.ts'
 export function economyContext(db,owner,b){
@@ -5,7 +6,7 @@ export function economyContext(db,owner,b){
  const p=JSON.parse(row.data).courses[b.attempt].state
  const c=JSON.parse(db.prepare('select data from releases join tickets using(id,v) where token=?').get(b.attempt).data)
  const i=b.step
- if(!economyCourse(c)||!Number.isInteger(i)||i<0||i>5||i>p.i)throw Error('course')
+ if(!Number.isInteger(i)||i<0||i>5||i>p.i)throw Error('course')
  const checked=j=>{
  if(c.settings?.minutes||c.settings?.attempts){
  const r=JSON.parse(db.prepare('select reply from stage_runs where ticket=? and step=?').get(b.attempt,j)?.reply||'null')
@@ -14,6 +15,19 @@ export function economyContext(db,owner,b){
  }
  if(!p.reviews[j])throw Error('not checked')
  return assess(c.steps[j],p.answers[j])
+ }
+ if(!economyCourse(c)){
+  const s=c.steps[i]
+  if(b.kind==='review'&&s.tool==='memo'){
+   const r=checked(i),a=p.answers[i]
+   if(!r?.ok||!safe(a.note))throw Error('memo')
+   return ['R03',{facts:{task:s.task,protocol:s.material,note:a.note,criterion:'Сравнить вывод с данными, проверить аргумент и конкретность следующего действия.'},criterion:'memo',result:'unknown'}]
+  }
+  if(p.i!==6)throw Error('incomplete')
+  const works=c.steps.map((stage,j)=>checked(j)?.ok?'Зачтено: '+stage.artifact+'. '+stage.title+' '+(p.retries?.includes(j)?'После исправления.':'При первой проверке.'):'Только разбор.')
+  if(b.kind==='summary'&&works.some(x=>x!=='Только разбор.'))return ['R07',{facts:{role:c.name,...Object.fromEntries(works.map((x,j)=>['E'+(j+1),x]))},closure:'complete'}]
+  if(b.kind==='study'&&checked(i)?.ok)return ['R10',{facts:{skill:c.activity,work:works[i],catalog:'Выбери один подходящий школьный предмет и упражнение без ссылок.'},topic:s.title}]
+  throw Error('kind')
  }
  const quizGap=j=>{
  const pulse=p.pulses?.[j]

@@ -8,12 +8,12 @@ import {Education} from './Education'
 import {nextStep} from './Share'
 import './economy.css'
 const actions={review:'Объяснить проверку',quiz:'Объяснить ошибку в мини-тесте',summary:'Обсудить итоги',recommend:'Объяснить рекомендацию',study:'Связать с учёбой'}
-export function EconomyAI({ticket,step,kind}:{ticket:string;step:number;kind:keyof typeof actions}){
+export function EconomyAI({ticket,step,kind,memo=false}:{memo?:boolean;ticket:string;step:number;kind:keyof typeof actions}){
  const ai=useAI(),[text,set]=useState('')
  if(!ai.available)return null
  return <div className="reply economyAi"><b>Артём · GigaChat</b>{text?<Prose>{text}</Prose>:<>
- {ai.control(kind==='recommend'?'Разрешаю отправить выбранные ответы рефлексии без личной заметки':kind==='quiz'?'Разрешаю отправить разобранный вопрос мини-теста':'Разрешаю отправить результаты проверки без имени и личных заметок')}
- <Button tone="white" disabled={!ai.allow||ai.busy} onClick={()=>ai.ask(kind,{id:ticket,grade:9,level:'Базовая'},{done:[],current:empty(),chats:[]},set,undefined,true,step)}>{actions[kind]}</Button></>}</div>
+ {ai.control(memo?'Разрешаю отправить GigaChat мою записку и условия задания. Не указывай личные данные.':kind==='recommend'?'Разрешаю отправить выбранные ответы рефлексии без личной заметки':kind==='quiz'?'Разрешаю отправить разобранный вопрос мини-теста':'Разрешаю отправить результаты проверки без имени и личных заметок')}
+ <Button tone="white" disabled={!ai.allow||ai.busy} onClick={()=>ai.ask(kind,{id:ticket,grade:9,level:'Базовая'},{done:[],current:empty(),chats:[]},set,undefined,true,step)}>{memo?'Разобрать аргументы':actions[kind]}</Button></>}</div>
 }
 export function gap(p:Progress,i:number){
  const pulse=p.pulses?.[i],start=pulse?.round||0

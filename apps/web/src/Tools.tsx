@@ -58,6 +58,7 @@ function Bench({v}:{v:Values}){
  <label className="switch"><input type="checkbox" checked={duplicate} onChange={e=>repeat(e.target.checked)}/>Повторная запись</label>
  <output aria-live="polite">Т1 · {ml} мл → {result}</output></div>
 }
+import {noteAdvice} from './course'
 export function Tools({lab,change}:{lab:Lab;change:(patch:Partial<Work>)=>void}){
  const i=lab.done.length,d=content[i],w=lab.current,v=w.values
  function set(patch:Values){change({values:{...v,...patch}})}
@@ -93,5 +94,5 @@ export function Tools({lab,change}:{lab:Lab;change:(patch:Partial<Work>)=>void})
  }
  return <>{field(0)}{v.f0&&<Plot points={trial.slice(0,v.f0===reference(5).f0?3:4).map(x=>x[3])}/>}
  {d.fields.slice(1).map((_,j)=>field(j+1))}
- {text('note','Твоя записка мастеру. Что заметили, что предполагаешь и как это проверить?')}</>
+ {text('note','Твоя записка мастеру. Что заметили, что предполагаешь и как это проверить?')}{v.note&&<small role="status">{noteAdvice(v.note,'датчик сигнал измерение розлив объём журнал проверка '+Object.entries(v).filter(([k])=>k!=='note').map(([,value])=>value).join(' '))||'Сверь наблюдение с протоколом. Отдели гипотезу от факта и предложи способ проверки.'}</small>}</>
 }

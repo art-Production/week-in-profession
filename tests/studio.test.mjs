@@ -31,7 +31,7 @@ test('Публикация требует прохождения, сверки �
  await call('publish',publish,400)
  await call('approve',approve,400)
  await call('proof',{...state,answers:[]},400)
- const answers=data.steps.map(s=>({value:s.answer,note:'Сравнил затраты'}))
+ const answers=data.steps.map(s=>({value:s.answer,note:'Поставщик А выгоднее, потому что общая сумма заказа меньше.'}))
  await call('proof',{...state,answers})
  await call('approve',{...state,confirm:true},403)
  await call('approve',approve)
@@ -105,7 +105,7 @@ test('Условия сохраняются в версии, неверные н
  await call('save',{id,rev,data:{...data,settings:{...settings,minutes:0}}},400)
  await call('save',{id,rev,data:{...data,settings}})
  const state={id,rev:2}
- const answers=data.steps.map(s=>({value:s.answer,note:'Расчёт'}))
+ const answers=data.steps.map(s=>({value:s.answer,note:'Поставщик А выгоднее, потому что общая сумма заказа меньше.'}))
  await call('proof',{...state,answers})
  await call('approve',{...state,role:'reviewer',confirm:true})
  await call('publish',{...state,role:'publisher'})

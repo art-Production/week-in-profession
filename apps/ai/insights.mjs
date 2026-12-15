@@ -41,7 +41,7 @@ export function insights(db){
  const entered=!!p.reviews?.[i]||i<p.i
  const limited=c.settings?.minutes||c.settings?.attempts
  const verdict=limited?JSON.parse(get('select reply from stage_runs where ticket=? and step=?',ticket,i)?.reply||'null'):null
- const correct=entered&&(!limited||verdict?.ok&&verdict.accepted.value===p.answers[i]?.value)&&safeCheck(()=>assess(s,p.answers[i]).ok)
+ const correct=entered&&(!limited||verdict?.ok&&verdict.accepted.value===p.answers[i]?.value)&&safeCheck(()=>assess(s,p.answers[i],true).ok)
  const skipped=!!verdict?.closed
  const prior=!!p.retries?.includes(i)||verdict?.used>1
  return {title:s.title,reached:i<=p.i,finished:i<p.i&&!!(correct||skipped),skipped:i<p.i&&skipped,failed:prior||entered&&!correct&&verdict?.closed!=='time',fixed:!!(prior&&correct),own:i<p.i&&!!correct}

@@ -1,3 +1,4 @@
+import {windowFor} from './course'
 import {jsPDF} from 'jspdf'
 import regular from '../../../packages/ui/src/fonts/Geologica_Auto-Regular.ttf?url'
 import bold from '../../../packages/ui/src/fonts/Comfortaa-Bold.ttf?url'
@@ -162,8 +163,8 @@ export async function genericPortfolio(course:import('./course').Published,p:imp
   text(s.task)
   text(s.artifact,true)
   if(s.tool==='sheet')s.cells?.forEach((cell,k)=>text(cell.label+' — '+unpack(a.value)[k]))
-  else text(a.value+(s.tool==='number'?' '+s.unit:''))
-  if(a.note)text(a.note)
+  else text(a.value+(s.tool==='number'?' '+s.unit:s.responseUnit&&/^[\d.,]+$/.test(a.value)?' '+s.responseUnit:''))
+  if(a.note)text((windowFor(s)?'В пределах интервала — ':'')+a.note)
   text('Разбор',true)
   text(r.why)
  })
